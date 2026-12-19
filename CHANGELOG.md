@@ -1,0 +1,21 @@
+# Changelog
+
+sabakan 全体の変更履歴です。コンポーネント個別の詳細は
+[packages/portal/CHANGELOG.md](packages/portal/CHANGELOG.md) と
+[packages/guard/CHANGELOG.md](packages/guard/CHANGELOG.md) を参照してください。
+
+## Unreleased
+
+- 公開準備: 全履歴対象の個人情報チェック（`check-public.sh --history`）、
+  Dependabot（週次・グループ化）、Issue/PR テンプレート、行動規範、
+  第三者ライセンス表記、公開前チェックリスト
+  （[docs/public-release-checklist.md](docs/public-release-checklist.md)）を追加。
+  脆弱性報告先を GitHub Private Vulnerability Reporting に一本化。
+- portal: 更新アーティファクト配布（`updateArtifactsDir`、既定無効）を追加。
+
+- server-portal / server-guard を **sabakan** モノレポに統合
+  （`packages/portal` = sabakan-portal、`packages/guard` = sabakan-guard）。
+  UI・通知文面の既定値を sabakan 表記に統一し、バイナリ名・ユニット名・
+  設定パス・環境変数名を新名称へ改名（旧環境変数名は後方互換として継続サポート）。
+  移行手順は [docs/migration-to-sabakan.md](docs/migration-to-sabakan.md)。
+- portal 2.1.0 / guard 2.2.0 として初回公開。

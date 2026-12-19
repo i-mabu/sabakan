@@ -1,0 +1,24 @@
+{
+  "name": "sabakan-guard",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "sabakan guard — self-monitoring and first-response agent for a single server (TypeScript + Bun, single binary)",
+  "license": "MIT",
+  "scripts": {
+    "start": "bun src/main.ts run",
+    "dev": "bun --watch src/main.ts run --dry-run",
+    "build": "bun build --compile --minify --target=bun-linux-x64 src/main.ts --outfile dist/sabakan-guard",
+    "build:host": "bun build --compile --minify src/main.ts --outfile dist/sabakan-guard",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "bun test",
+    "check-public": "bash scripts/check-public.sh"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "bun": ">=1.4.0"
+  }
+}

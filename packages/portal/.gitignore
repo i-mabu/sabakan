@@ -1,0 +1,21 @@
+# 依存・ビルド成果物
+node_modules/
+dist/
+web-dist/
+src/server/assets.generated.ts
+assets.generated.ts
+
+# 実行時データ
+data/
+*.db
+*.db-*
+*.db-shm
+*.db-wal
+
+# ローカル設定・秘密情報 (実ホスト設定や Webhook URL をコミットしない)
+portal.toml
+hosts/*.toml
+!hosts/*.example.toml
+.env
+.env.*
+!.env.example

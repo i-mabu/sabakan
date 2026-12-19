@@ -1,0 +1,61 @@
+# sabakan-portal 設定例: host-b（最小構成例）
+#
+# これはテンプレートです。実値を書いたファイルはリポジトリにコミットせず、
+# 各ホストのローカル（/etc/sabakan/portal.toml）に配置してください。
+# 手順は hosts/README.md を参照。
+#
+# 安全側の既定値を中心にした最小構成です。まずはこの形で起動して動作を確認し、
+# 必要な機能だけを段階的に opt-in してください。
+# 秘密情報（Webhook URL 等）はここに書かず、環境変数で渡してください。
+
+name = "host-b"
+port = 8800
+# 既定値どおりローカルホストのみにバインドします。
+# Tailscale 内から直接アクセスしたい場合は bind = "auto"（Tailscale IP 自動検出の
+# 明示的な opt-in）にするか、Tailscale Serve 経由で公開してください。
+bind = "127.0.0.1"
+# ファイルマネージャーのルート。既定値は実行ユーザーのホームディレクトリです。
+# ここでは明示的に絞った例を示します（実在するディレクトリに置き換えてください）。
+root = "/srv/example"
+
+# 監視対象 systemd ユニット。未設定（空）でも起動できます。
+services = []
+
+# 履歴・アラート・監査ログ（sqlite）の置き場所。
+dataDir = "/var/lib/sabakan/portal"
+historyRetentionDays = 7
+
+allowedUsers = []
+allowedHosts = []
+
+# 危険な機能の opt-in フラグ。すべて既定 false です。
+# この例ではファイル書き込みだけを有効化し、他は無効のままにしています。
+# 環境変数 SABAKAN_PORTAL_ENABLE_TERMINAL / SABAKAN_PORTAL_ENABLE_FILE_WRITE /
+# SABAKAN_PORTAL_ENABLE_SERVICE_ACTIONS / SABAKAN_PORTAL_ENABLE_REBOOT でも有効化できます。
+[features]
+terminal = false
+fileWrite = true
+serviceActions = false
+reboot = false
+
+# ピア（横断表示）は既定で空です。複数ホストを並べて見たい場合のみ追加してください。
+# [[peers]]
+# name = "host-a"
+# host = "host-a.example-tailnet.ts.net"
+# port = 8800
+
+# サービスリンク（任意）。
+# [[links]]
+# name = "example"
+# url = "https://example.com/"
+# info = ""
+# desc = "説明（例）"
+
+# デプロイ対象は未設定 = デプロイ機能は無効です（設定すること自体が opt-in）。
+
+[alerts]
+cpuPct = 95
+memPct = 90
+diskPct = 90
+cooldownMin = 30
+checkPeers = false

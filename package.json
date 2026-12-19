@@ -1,0 +1,19 @@
+{
+  "description": "sabakan — self-hosted server portal and self-monitoring guard (monorepo)",
+  "license": "MIT",
+  "name": "sabakan",
+  "private": true,
+  "scripts": {
+    "build": "cd packages/portal && bun run build && cd ../guard && bun run build",
+    "check-public": "bash scripts/check-public.sh",
+    "install:all": "cd packages/portal && bun install --frozen-lockfile && cd ../guard && bun install --frozen-lockfile",
+    "test": "cd packages/portal && bun test && cd ../guard && bun test",
+    "typecheck": "cd packages/portal && bun run typecheck && cd ../guard && bun run typecheck",
+    "verify": "bun run check-public && bun run typecheck && bun run test && bun run build"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "bun": ">=1.4.0"
+  }
+}

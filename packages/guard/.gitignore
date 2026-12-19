@@ -1,0 +1,15 @@
+node_modules/
+dist/
+
+# ローカル設定・秘密情報・実行時状態 (実設定をコミットしない)
+guard.toml
+*.local.toml
+.env
+.env.*
+!.env.example
+state/
+*.log
+*.log.*
+webhook.txt
+public_webhook.txt
+ignore.txt

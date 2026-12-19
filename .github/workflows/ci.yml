@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-public:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # 公開リポジトリに個人インフラ情報（実ホスト名・tailnet 名・実 IP 等）が
+      # 混入していないか、作業ツリーと全履歴の両方をチェックする。
+      # 失敗したらビルド前に止める。
+      - name: Check for private infrastructure info (working tree)
+        run: bash scripts/check-public.sh
+
+      - name: Check for private infrastructure info (full history)
+        run: bash scripts/check-public.sh --history
+
+  build:
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [portal, guard]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        working-directory: packages/${{ matrix.package }}
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: packages/${{ matrix.package }}
+        run: bun run typecheck
+
+      - name: Test
+        working-directory: packages/${{ matrix.package }}
+        run: bun test
+
+      - name: Build single binary
+        working-directory: packages/${{ matrix.package }}
+        run: bun run build
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: sabakan-${{ matrix.package }}-linux-x64
+          path: packages/${{ matrix.package }}/dist/sabakan-${{ matrix.package }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # 秘密情報（トークン・Webhook URL 等）の混入チェック。
+  # 全履歴をスキャンするため fetch-depth: 0 で取得する。
+  gitleaks:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

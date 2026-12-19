@@ -1,0 +1,37 @@
+{
+  "name": "sabakan-portal",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "sabakan portal — self-hosted server management portal for one or more hosts (TypeScript + Bun + React)",
+  "scripts": {
+    "dev": "bun --watch src/server/main.ts",
+    "dev:web": "vite",
+    "build:web": "vite build",
+    "build": "bun run build:web && bun run scripts/embed-assets.ts && bun build --compile --minify --target=bun-linux-x64 src/server/main.ts --outfile dist/sabakan-portal",
+    "build:host": "bun run build:web && bun run scripts/embed-assets.ts && bun build --compile --minify src/server/main.ts --outfile dist/sabakan-portal",
+    "start": "bun src/server/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "bun test",
+    "lint": "bun x tsc --noEmit -p tsconfig.server.json && bun x tsc --noEmit -p tsconfig.web.json",
+    "check-public": "bash scripts/check-public.sh"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.4.0"
+  }
+}

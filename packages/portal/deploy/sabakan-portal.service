@@ -1,0 +1,57 @@
+# sabakan-portal v2 systemd ユニット（本番用、ポート 8800）
+#
+# 配置先: /etc/systemd/system/sabakan-portal.service
+# 前提:
+#   - バイナリ: /usr/local/bin/sabakan-portal（bun build --compile の単一バイナリ）
+#   - 設定:     /etc/sabakan/portal.toml
+#               （hosts/*.example.toml テンプレートをコピーして実値を書き、ローカル配置。
+#                 実値ファイルはリポジトリにコミットしない。hosts/README.md 参照）
+#   - 秘密:     /etc/sabakan/portal.env（任意。Webhook URL 等。deploy/env.example 参照、権限 0600）
+#   - データ:   /var/lib/sabakan/portal（StateDirectory が作成。設定の dataDir と整合）
+#
+# セキュリティ注意:
+#   - 本ツールには認証が無く、信頼できるネットワーク内専用である。
+#     既定の bind は 127.0.0.1。Tailscale 内から直接アクセスする場合は
+#     設定ファイルで bind = "auto"（Tailscale IP 自動検出の明示 opt-in）にするか、
+#     Tailscale Serve 経由で公開すること。公開ネットワークに直接晒さないこと。
+#   - 危険な機能（Web ターミナル・ファイル書き込み・サービス操作・再起動）は
+#     すべて既定で無効。必要なものだけを設定ファイルの [features] で有効化すること
+#     （環境変数 SABAKAN_PORTAL_ENABLE_* でも可）。デプロイは deployTargets 設定が opt-in。
+#   - User=root は上記機能をフルに使う場合の前提。監視・閲覧のみなら
+#     一般ユーザーへの変更と features の最小化を検討すること。
+#
+# 旧版（Python）から移行する場合は、旧ユニットを退避してから本ファイルを配置すること。
+# ロールバックは旧ユニットの再有効化で行う（DESIGN.md「移行 / ロールバック」参照）。
+
+[Unit]
+Description=sabakan-portal v2 (integrated server management portal)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+# root 実行（features で有効化したターミナル・ファイル操作・サービス操作・再起動に必要）。
+# 不要な場合は一般ユーザーに変更すること。
+User=root
+WorkingDirectory=/
+ExecStart=/usr/local/bin/sabakan-portal
+
+# ホスト別設定は TOML 側（port / bind / peers / features 等）で管理する。ここでは場所だけを指す。
+Environment=SABAKAN_PORTAL_CONFIG=/etc/sabakan/portal.toml
+# 秘密（SABAKAN_PORTAL_WEBHOOK_URL 等）は任意ファイルから読む。無くても起動できる（先頭の "-"）。
+EnvironmentFile=-/etc/sabakan/portal.env
+
+# 履歴・アラート・監査ログ（sqlite）の置き場所。設定ファイルの
+# dataDir = "/var/lib/sabakan/portal" と整合させる。
+StateDirectory=sabakan/portal
+StateDirectoryMode=0700
+
+Restart=on-failure
+RestartSec=3
+# ハング検知: プロセスからの sd_notify(WATCHDOG=1) が途絶えたら再起動する。
+WatchdogSec=30
+NotifyAccess=main
+TimeoutStopSec=10
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

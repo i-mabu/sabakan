@@ -1,0 +1,3 @@
+# systemd timer が使えない環境向け (1分間隔)
+# /etc/cron.d/sabakan-guard に配置する
+* * * * * root /usr/local/bin/sabakan-guard run --config /etc/sabakan/guard.toml >> /var/log/sabakan-guard-cron.log 2>&1

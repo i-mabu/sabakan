@@ -1,0 +1,68 @@
+name: Release
+
+# タグ vX.Y.Z の push で両バイナリとチェックサムを Release に添付する。
+# 手順は docs/release.md を参照。
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    # Release 作成に必要な最小権限だけをこのジョブに付与する
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check for private infrastructure info
+        run: bash scripts/check-public.sh
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Build sabakan-portal
+        working-directory: packages/portal
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun test
+          bun run build
+
+      - name: Build sabakan-guard
+        working-directory: packages/guard
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun test
+          bun run build
+
+      - name: Collect artifacts and checksums
+        run: |
+          mkdir -p release
+          cp packages/portal/dist/sabakan-portal release/sabakan-portal-linux-x64
+          cp packages/guard/dist/sabakan-guard release/sabakan-guard-linux-x64
+          cd release
+          sha256sum sabakan-portal-linux-x64 sabakan-guard-linux-x64 > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2.3.2
+        with:
+          files: |
+            release/sabakan-portal-linux-x64
+            release/sabakan-guard-linux-x64
+            release/SHA256SUMS
+          generate_release_notes: true
