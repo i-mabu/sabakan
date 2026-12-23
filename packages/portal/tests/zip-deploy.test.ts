@@ -58,16 +58,12 @@ describe("zip 検査", () => {
 
   test("保護判定", () => {
     expect(isProtected(".env", protect)).toBe(true);
-    // ------------------
-    // .env 系は任意階層
-    // ------------------
+    // 📌 .env 系は任意階層
     expect(isProtected("sub/.env.local", protect)).toBe(true);
     expect(isProtected("venv/lib/x.py", protect)).toBe(true);
     expect(isProtected("__pycache__/a.pyc", protect)).toBe(true);
     expect(isProtected("start.sh", protect)).toBe(true);
-    // ----------------------
-    // 追加保護は先頭要素のみ
-    // ----------------------
+    // 📌 追加保護は先頭要素のみ
     expect(isProtected("sub/start.sh", protect)).toBe(false);
     expect(isProtected("main.py", protect)).toBe(false);
   });
@@ -110,25 +106,19 @@ describe("deploy 反映", () => {
     expect(readFileSync(join(targetDir, ".env"), "utf-8")).toBe("TOKEN=keep");
     expect(applied.backup).toEndWith(".tar.gz");
     expect(existsSync(join(base, "deploy", "backups", applied.backup!))).toBe(true);
-    // --------------------------------
-    // バックアップが gzip として読める
-    // --------------------------------
+    // 💾 バックアップが gzip として読める
     const gz = readFileSync(join(base, "deploy", "backups", applied.backup!));
     expect(gz[0]).toBe(0x1f); expect(gz[1]).toBe(0x8b);
     const tar = Buffer.from(Bun.gunzipSync(gz));
     expect(tar.toString("latin1")).toContain("main.py");
-    // ------------------
-    // venv 除外
-    // ------------------
+    // 📌 venv 除外
     expect(tar.toString("latin1")).not.toContain("venv/marker");
 
     const targets = await manager.targets();
     expect(targets.enabled).toBe(true);
     expect(targets.targets[0]!.lastDeploy?.copied).toBe(2);
     expect(manager.backups("bot").backups).toHaveLength(1);
-    // ------------------
-    // staging 破棄済み
-    // ------------------
+    // 📌 staging 破棄済み
     expect(readdirSync(join(base, "deploy", "staging"))).toHaveLength(0);
   });
 

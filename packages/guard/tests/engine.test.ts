@@ -31,15 +31,11 @@ describe("unknown 判定", () => {
     const r = await s.run();
     expect(r.results[0].status).toBe("unknown");
     expect(s.providers.restartCalls).toEqual([]);
-    // -----------------------------
-    // unknown 通知 + ボード作成のみ
-    // -----------------------------
+    // 📨 unknown 通知 + ボード作成のみ
     const admin = s.fakeFetch.calls.filter((c) => !c.url.includes("wait=true"));
     expect(admin.length).toBe(1);
     expect(admin[0].body).toContain("取得できません");
-    // ----------------------------------
-    // 2回目は unknown 通知を繰り返さない
-    // ----------------------------------
+    // 📨 2回目は unknown 通知を繰り返さない
     s.advance(60_000);
     await s.run();
     const admin2 = s.fakeFetch.calls.filter((c) => !c.url.includes("wait=true") && c.method === "POST");
@@ -73,16 +69,12 @@ describe("通知の抑制と復旧", () => {
     await s.run();
     const posts = s.fakeFetch.calls.filter((c) => c.method === "POST" && !c.url.includes("wait=true"));
     expect(posts.length).toBe(1);
-    // ----------------------------------
-    // クールダウン (30分) 経過後は再通知
-    // ----------------------------------
+    // 📨 クールダウン (30分) 経過後は再通知
     s.advance(31 * 60_000);
     await s.run();
     const posts2 = s.fakeFetch.calls.filter((c) => c.method === "POST" && !c.url.includes("wait=true"));
     expect(posts2.length).toBe(2);
-    // ------------------
-    // 復旧通知
-    // ------------------
+    // 📨 復旧通知
     s.providers.diskPct = 50;
     s.advance(60_000);
     await s.run();
@@ -106,15 +98,11 @@ describe("対処とバックオフ", () => {
     s.providers.restartFails = true;
     await s.run();
     expect(s.providers.restartCalls.length).toBe(1);
-    // -------------------
-    // 1分後: バックオフ中
-    // -------------------
+    // 📌 1分後: バックオフ中
     s.advance(60_000);
     await s.run();
     expect(s.providers.restartCalls.length).toBe(1);
-    // ------------------
-    // 合計6分後: 再試行
-    // ------------------
+    // 📌 合計6分後: 再試行
     s.advance(5 * 60_000);
     await s.run();
     expect(s.providers.restartCalls.length).toBe(2);
@@ -142,9 +130,7 @@ describe("対処とバックオフ", () => {
         action: { kind: "restart", manager: "pm2", target: "example-api" },
       }],
     });
-    // ------------------------------------------------------------
-    // id でも target でもないので除外されないことを確認してから、id 除外を試す
-    // ------------------------------------------------------------
+    // 🧪 id でも target でもないので除外されないことを確認してから、id 除外を試す
     s.providers.httpStatus = 500;
     await s.run();
     expect(s.providers.restartCalls).toEqual(["pm2:example-api"]);
@@ -185,9 +171,7 @@ describe("Webhook 失敗とキュー", () => {
       checks: [{ id: "disk", type: "resource", metric: "disk", path: "/", thresholdPct: 85 }],
     });
     s.providers.diskPct = 90;
-    // -----------------------------------
-    // その場リトライ (3回) + ボードも失敗
-    // -----------------------------------
+    // ⚠️ その場リトライ (3回) + ボードも失敗
     s.fakeFetch.failNext = 10;
     await s.run();
     expect(s.state().queue.length).toBeGreaterThan(0);
@@ -222,21 +206,15 @@ describe("利用者向けお知らせ", () => {
       }],
     });
     s.providers.httpStatus = 500;
-    // ----------------------
-    // 発生直後: まだ出さない
-    // ----------------------
+    // 📌 発生直後: まだ出さない
     await s.run();
     let pub = s.fakeFetch.calls.filter((c) => c.url.includes("/public"));
     expect(pub.length).toBe(0);
     s.advance(11 * 60_000);
-    // ------------------
-    // 11分継続: 出す
-    // ------------------
+    // 📌 11分継続: 出す
     await s.run();
     s.advance(60_000);
-    // ------------------
-    // 繰り返さない
-    // ------------------
+    // 📌 繰り返さない
     await s.run();
     pub = s.fakeFetch.calls.filter((c) => c.url.includes("/public"));
     expect(pub.length).toBe(1);

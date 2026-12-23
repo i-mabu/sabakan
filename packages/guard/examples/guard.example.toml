@@ -1,17 +1,17 @@
-# sabakan-guard 設定例
+# ⚙️ sabakan-guard 設定例
 # コピーして guard.toml として配置し、自分の環境に合わせて書き換えてください。
 # 実設定 (実プロセス名・実URL等) はリポジトリにコミットしないでください。
 # Webhook URL はここに書かず、環境変数 SABAKAN_GUARD_WEBHOOK_URL で渡します。
 
 name = "host-a" # 通知・ボードに表示する名前
 stateDir = "/var/lib/sabakan/guard"
-# logFile = "/var/log/sabakan-guard.log" # 既定: <stateDir>/guard.log
+# 🔄 logFile = "/var/log/sabakan-guard.log" # 既定: <stateDir>/guard.log
 dryRun = true # 導入時はまず dry-run (検知のみ) から
-# dryRunStateDir = "/var/lib/sabakan/guard-dry-run" # 任意: dry-run 結果の専用出力先 (本番状態を汚さずポータル等から読める)
+# 🔄 dryRunStateDir = "/var/lib/sabakan/guard-dry-run" # 任意: dry-run 結果の専用出力先 (本番状態を汚さずポータル等から読める)
 runTimeoutSec = 120
 exclude = [] # チェック id / 対象名で除外
 
-# 対処 (再起動・切り捨て) は明示 opt-in。dry-run で判定を確認してから有効化する
+# 🧪 対処 (再起動・切り捨て) は明示 opt-in。dry-run で判定を確認してから有効化する
 [actions]
 enabled = false
 restartCooldownSec = 1800 # 同一対象の再起動は30分に1回まで
@@ -22,32 +22,32 @@ maxAttempts = 0 # 0 = 無制限 (バックオフのみ)
 [notify]
 enabled = true
 type = "discord" # discord / generic
-# webhookUrlFile = "/etc/sabakan/webhook.txt" # chmod 600。環境変数が優先
+# ⚙️ webhookUrlFile = "/etc/sabakan/webhook.txt" # chmod 600。環境変数が優先
 cooldownSec = 1800 # 同一事象の再通知間隔
 board = true # ステータスボード (PATCH 編集方式)
 boardMinIntervalSec = 60
 
-# 通知文面テンプレート ({host} {feature} {since} {until} が使えます)
+# 📨 通知文面テンプレート ({host} {feature} {since} {until} が使えます)
 # [notify.templates]
 # title = "⚠️ {host}: 異常を検知しました"
 # publicOutage = "{feature} に障害が発生しています。\n発生日時: {since}\n対応状況: 復旧作業中です。"
 # publicRecovered = "{feature} は復旧しました。\n発生日時: {since}\n復旧日時: {until}"
 
-# 利用者向けお知らせ (任意)。Webhook は SABAKAN_GUARD_PUBLIC_WEBHOOK_URL で渡す
+# 💡 利用者向けお知らせ (任意)。Webhook は SABAKAN_GUARD_PUBLIC_WEBHOOK_URL で渡す
 [publicNotice]
 enabled = false
 afterSec = 600 # 障害が10分継続したらお知らせ
 
-# --- チェック宣言 (ロール分岐はなく、必要なチェックを並べる) ---
+# 📌 チェック宣言 (ロール分岐はなく、必要なチェックを並べる)
 
-# pm2 プロセスの稼働確認 (停止したら再起動)
+# 🧪 pm2 プロセスの稼働確認 (停止したら再起動)
 [[checks]]
 id = "example-bot"
 type = "process"
 manager = "pm2"
 target = "example-bot"
 
-# 確立済み接続の喪失検知 (2回連続 = 1分間隔で約2分)
+# 🌐 確立済み接続の喪失検知 (2回連続 = 1分間隔で約2分)
 [[checks]]
 id = "example-bot-connection"
 type = "connection"
@@ -57,14 +57,14 @@ port = 443
 failureThreshold = 2
 graceSec = 180 # 起動後3分は判定しない
 
-# systemd unit の稼働確認
+# 🧪 systemd unit の稼働確認
 # [[checks]]
 # id = "example-service"
 # type = "process"
 # manager = "systemd"
 # target = "example.service"
 
-# HTTP ヘルスチェック (無応答・期待外応答で対象を再起動)
+# 🌐 HTTP ヘルスチェック (無応答・期待外応答で対象を再起動)
 [[checks]]
 id = "example-api-health"
 type = "http"
@@ -76,11 +76,11 @@ timeoutSec = 10
 kind = "restart"
 manager = "pm2"
 target = "example-api"
-# 利用者向けお知らせの対象にする場合:
+# 💡 利用者向けお知らせの対象にする場合:
 # [checks.publicNotice]
 # feature = "Example API"
 
-# リソース閾値 (通知のみ)
+# 📨 リソース閾値 (通知のみ)
 [[checks]]
 id = "disk-root"
 type = "resource"
@@ -100,7 +100,7 @@ type = "resource"
 metric = "swap"
 thresholdPct = 50
 
-# ログ肥大 (上限超過で切り捨て)
+# 📝 ログ肥大 (上限超過で切り捨て)
 [[checks]]
 id = "example-bot-log"
 type = "log-file"
@@ -110,10 +110,10 @@ maxBytes = 209715200 # 200MiB
 kind = "truncate"
 keepBytes = 0 # 末尾に残す量 (0 = 全切り捨て)
 
-# --- 追加チェック種別 (いずれも既定では通知のみ。対処は [checks.action] で opt-in) ---
+# 📨 追加チェック種別 (いずれも既定では通知のみ。対処は [checks.action] で opt-in)
 # まずは enabled = false のまま内容を確認し、dry-run で判定を見てから有効化する。
 
-# TLS 証明書の期限 (接続先へ TLS 接続して取得。残日数が warnDays 未満で通知)
+# 🌐 TLS 証明書の期限 (接続先へ TLS 接続して取得。残日数が warnDays 未満で通知)
 [[checks]]
 id = "example-cert"
 type = "certificate"
@@ -121,10 +121,10 @@ enabled = false
 host = "example.com"
 port = 443
 warnDays = 14
-# ファイルの証明書を見る場合は host の代わりに path を指定する (どちらか一方):
+# 📁 ファイルの証明書を見る場合は host の代わりに path を指定する (どちらか一方):
 # path = "/etc/ssl/example/fullchain.pem"
 
-# inode 使用率 (ディスク容量とは別に inode 枯渇を検知)
+# 💡 inode 使用率 (ディスク容量とは別に inode 枯渇を検知)
 [[checks]]
 id = "inode-root"
 type = "inode"
@@ -132,24 +132,24 @@ enabled = false
 path = "/"
 thresholdPct = 85
 
-# 待ち受けポート (期待ポートが LISTEN していないと通知)
+# 📨 待ち受けポート (期待ポートが LISTEN していないと通知)
 [[checks]]
 id = "listening-ports"
 type = "listening-port"
 enabled = false
 ports = [22, 443]
 protocol = "tcp" # tcp / udp / both
-# 想定外ポートの検知も行う場合 (ports + allowedPorts 以外の LISTEN で通知)。
+# 📨 想定外ポートの検知も行う場合 (ports + allowedPorts 以外の LISTEN で通知)。
 # 有効化前に現在の待ち受け一覧を必ず確認すること:
 # detectUnexpected = true
 # allowedPorts = [53]
 
-# systemd タイマー (units 未指定なら全タイマー。失敗した最終結果を検知)
+# ⚠️ systemd タイマー (units 未指定なら全タイマー。失敗した最終結果を検知)
 [[checks]]
 id = "systemd-timers"
 type = "systemd-timer"
 enabled = false
-# units = ["example.timer"] # 指定時は inactive も異常として扱う
+# 💡 units = ["example.timer"] # 指定時は inactive も異常として扱う
 # expectActive = true        # 全件モードでも inactive を異常にする場合
 # checkLastResult = true     # 起動先サービスの最終 Result 失敗を検知 (既定)
 # overdueGraceSec = 3600     # 次回実行予定をこの秒数過ぎたら通知 (任意)

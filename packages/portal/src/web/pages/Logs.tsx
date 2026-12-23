@@ -140,7 +140,7 @@ export default function Logs({ initialSource }: { initialSource?: string }) {
   const viewRef = useRef<HTMLDivElement>(null);
   const scrollPosRef = useRef(0);
 
-  // ソース一覧が来たら未選択なら先頭を選ぶ。URL指定は変化したときだけ反映
+  // 💡 ソース一覧が来たら未選択なら先頭を選ぶ。URL指定は変化したときだけ反映
   const prevInitialRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (initialSource && initialSource !== prevInitialRef.current) {
@@ -178,7 +178,7 @@ export default function Logs({ initialSource }: { initialSource?: string }) {
     return () => window.clearInterval(id);
   }, [autoRefresh, fetchTail]);
 
-  // SSE follow: 追記行をストリーミング受信する
+  // 💡 SSE follow: 追記行をストリーミング受信する
   useEffect(() => {
     if (!streaming || !source) return;
     setStreamed([]);
@@ -201,7 +201,7 @@ export default function Logs({ initialSource }: { initialSource?: string }) {
     return () => es.close();
   }, [streaming, source, appliedQuery]);
 
-  // スクロール: 追随ONなら最下部、OFFなら位置保持
+  // 🚃 スクロール: 追随ONなら最下部、OFFなら位置保持
   useEffect(() => {
     const el = viewRef.current;
     if (!el || !result) return;

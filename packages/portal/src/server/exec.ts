@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// 外部コマンド実行ヘルパ。全コマンドにタイムアウトを付け、不在・失敗でも例外にしない。
-// ------------------------------------------------------------
+// ⚠️ 外部コマンド実行ヘルパ。全コマンドにタイムアウトを付け、不在・失敗でも例外にしない。
 export interface RunResult {
   ok: boolean;
   code: number | null;
@@ -39,9 +37,7 @@ export async function runCommand(
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
-    // ------------------
-    // already dead
-    // ------------------
+    // 📌 already dead
     try { proc.kill("SIGKILL"); } catch { }
   }, timeoutMs);
   try {
@@ -56,9 +52,7 @@ export async function runCommand(
   }
 }
 
-// ------------------------------------------------------------
-// 応答を返し終えてから実行したいコマンド（再起動等）を切り離して起動する。
-// ------------------------------------------------------------
+// 🤖 応答を返し終えてから実行したいコマンド（再起動等）を切り離して起動する。
 export function spawnDetachedShell(command: string): void {
   try {
     const proc = Bun.spawn(["sh", "-c", command], {

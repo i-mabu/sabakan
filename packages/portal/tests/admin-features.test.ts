@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// 便利機能 4/5/6/7/10: 差分/復元/ロールバック、設定 GUI、一括操作、自己アップデート、Web Push
-// ------------------------------------------------------------
+// ⚙️ 便利機能 4/5/6/7/10: 差分/復元/ロールバック、設定 GUI、一括操作、自己アップデート、Web Push
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Database } from "bun:sqlite";
 import {
@@ -67,20 +65,14 @@ describe("デプロイ差分プレビュー", () => {
     expect(diff.modified.map((f) => f.path)).toEqual(["main.py"]);
     expect(diff.unchanged.map((f) => f.path)).toEqual(["same.py"]);
     expect(diff.protectedSkipped.map((f) => f.path)).toEqual([".env"]);
-    // ------------------
-    // 反映は上書きのみ
-    // ------------------
+    // 📌 反映は上書きのみ
     expect(diff.deleted).toEqual([]);
     const retained = diff.retained.map((f) => f.path);
     expect(retained).toContain("extra.py");
-    // -------------------
-    // 中身は走査せず 1 件
-    // -------------------
+    // 📌 中身は走査せず 1 件
     expect(retained).toContain("venv/");
     expect(diff.retained.find((f) => f.path === "venv/")?.protected).toBe(true);
-    // ------------------------------------------------------------
-    // .env は ZIP 内にあるため protectedSkipped 側で示され、retained には重複しない
-    // ------------------------------------------------------------
+    // 📌 .env は ZIP 内にあるため protectedSkipped 側で示され、retained には重複しない
     expect(retained).not.toContain(".env");
     expect(manager.diff("bot").modified).toHaveLength(1);
   });
@@ -102,9 +94,7 @@ describe("バックアップ復元と自動ロールバック", () => {
     expect(readFileSync(join(targetDir, "extra.py"), "utf-8")).toBe("keep-me");
     expect(existsSync(join(targetDir, "junk.py"))).toBe(false);
     expect(restored.removed).toContain("junk.py");
-    // ----------------------------------------------------------
-    // 保護対象 .env はバックアップの値で上書きされず現在値のまま
-    // ----------------------------------------------------------
+    // 💾 保護対象 .env はバックアップの値で上書きされず現在値のまま
     expect(readFileSync(join(targetDir, ".env"), "utf-8")).toBe("TOKEN=current");
     expect(restored.protectedKept).toContain(".env");
     expect(restored.safetyBackup).toEndWith(".tar.gz");
@@ -186,9 +176,7 @@ describe("設定 GUI (TOML 安全読み書き)", () => {
   test("保存: 検証・バックアップ・秘密除去・即時反映/再起動要否", () => {
     const { base, configPath, cfg, svc } = settingsSetup();
     const view = svc.view();
-    // -----------------------
-    // TOML の秘密は読まれない
-    // -----------------------
+    // 🔐 TOML の秘密は読まれない
     expect(view.webhookConfigured).toBe(false);
     expect(JSON.stringify(view)).not.toContain("secret-value");
 
@@ -205,9 +193,7 @@ describe("設定 GUI (TOML 安全読み書き)", () => {
     expect(res.restartRequired).toContain("features");
     expect(cfg.services).toEqual(["b.service"]);
     expect(cfg.alerts.cpuPct).toBe(80);
-    // ---------------------------
-    // features は即時有効化しない
-    // ---------------------------
+    // 📌 features は即時有効化しない
     expect(cfg.features.bulkActions).toBe(false);
     const text = readFileSync(configPath, "utf-8");
     expect(text).not.toContain("secret-value");

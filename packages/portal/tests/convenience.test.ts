@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// 便利機能 1/2/3/9: guard 状態連携・障害タイムライン・横断ログ検索・ディスク内訳
-// ------------------------------------------------------------
+// 📝 便利機能 1/2/3/9: guard 状態連携・障害タイムライン・横断ログ検索・ディスク内訳
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -55,9 +53,7 @@ describe("guard 状態連携", () => {
     expect(st.counts).toEqual({ total: 2, ok: 1, failing: 1, unknown: 0 });
     expect(st.lastAction?.checkId).toBe("app-process");
     expect(st.recentEvents).toHaveLength(2);
-    // -----------------------
-    // queue の URL は出さない
-    // -----------------------
+    // 📌 queue の URL は出さない
     expect(JSON.stringify(st)).not.toContain("example.com");
   });
 
@@ -158,9 +154,7 @@ describe("障害タイムライン", () => {
       });
       const kinds = new Set(all.items.map((i) => i.kind));
       expect(kinds).toEqual(new Set(["metric", "guard", "deploy", "audit", "alert"]));
-      // ------------------------------------------------------------
-      // guard の run イベントは除外、deploy は監査+状態のどちらか1件以上
-      // ------------------------------------------------------------
+      // 🎯 guard の run イベントは除外、deploy は監査+状態のどちらか1件以上
       expect(all.items.filter((i) => i.kind === "guard")).toHaveLength(1);
       expect(all.items[0]!.ts).toBeGreaterThanOrEqual(all.items[all.items.length - 1]!.ts);
 
@@ -288,9 +282,7 @@ describe("HTTP 結合 (便利機能)", () => {
   test("guard / timeline / disk / logs search・download・follow", async () => {
     const guard = await (await fetch(`${origin}/api/v2/guard`)).json() as any;
     expect(guard.configured).toBe(true);
-    // ----------------------------
-    // state.json なし・events なし
-    // ----------------------------
+    // 🔄 state.json なし・events なし
     expect(guard.state).toBe("missing");
 
     const summary = await (await fetch(`${origin}/api/v2/summary`)).json() as any;
@@ -302,9 +294,7 @@ describe("HTTP 結合 (便利機能)", () => {
 
     const disk = await (await fetch(`${origin}/api/v2/disk`)).json() as any;
     expect(Array.isArray(disk.mounts)).toBe(true);
-    // --------------------------
-    // 手動実行前はキャッシュなし
-    // --------------------------
+    // ⚡ 手動実行前はキャッシュなし
     expect(disk.scan).toBeNull();
     const scanRes = await fetch(`${origin}/api/v2/disk/scan`, {
       method: "POST",
@@ -326,9 +316,7 @@ describe("HTTP 結合 (便利機能)", () => {
     expect(dl.headers.get("content-disposition")).toContain("attachment");
     expect(await dl.text()).toContain("hello ERROR world");
 
-    // ------------------------
-    // SSE follow: 追記行が届く
-    // ------------------------
+    // 📌 SSE follow: 追記行が届く
     const ac = new AbortController();
     const followRes = await fetch(`${origin}/api/v2/logs/follow?source=guard:log`, { signal: ac.signal });
     expect(followRes.headers.get("content-type")).toContain("text/event-stream");

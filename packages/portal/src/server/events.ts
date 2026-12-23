@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// SSE (/api/v2/events): hello / status 2秒 / services 10秒 / peers 15秒 / alert 発生時。
+// 🌐 SSE (/api/v2/events): hello / status 2秒 / services 10秒 / peers 15秒 / alert 発生時。
 // heartbeat コメント 15 秒。接続が無くなったら周期処理を止める。
-// ------------------------------------------------------------
 import type { SseEventName } from "../shared/types";
 import { VERSION } from "./config";
 
@@ -73,9 +71,7 @@ export class SseHub {
         controller.enqueue(this.frame("hello", {
           version: VERSION, hostName: this.hostName, serverTime: Date.now(),
         }));
-        // ---------------------------------------
-        // 初回 status は即時送る (2 秒待たせない)
-        // ---------------------------------------
+        // 📌 初回 status は即時送る (2 秒待たせない)
         this.providers.status()
           .then((s) => { try { controller.enqueue(this.frame("status", s)); } catch { /* closed */ } })
           .catch(() => { /* ignore */ });
@@ -87,9 +83,7 @@ export class SseHub {
     req.signal?.addEventListener("abort", () => {
       if (controllerRef) {
         this.remove(controllerRef);
-        // ------------------
-        // ignore
-        // ------------------
+        // 📌 ignore
         try { controllerRef.close(); } catch { }
       }
     });
@@ -106,9 +100,7 @@ export class SseHub {
   closeAll(): void {
     this.stopTimers();
     for (const client of [...this.clients]) {
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { client.close(); } catch { }
     }
     this.clients.clear();

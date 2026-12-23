@@ -19,7 +19,7 @@ export function navigate(hash: string) {
 
 export default function Files({ path }: { path: string }) {
   const { toast, confirm, meta } = usePortal();
-  // 書込み系は opt-in (features.fileWrite)。無効時は閲覧・ダウンロードのみ。
+  // 💡 書込み系は opt-in (features.fileWrite)。無効時は閲覧・ダウンロードのみ。
   const canWrite = meta?.features.fileWrite ?? false;
   const listing = useFetch(
     () => apiGet<FilesResponse>(`/api/v2/files?path=${encodeURIComponent(path)}`),

@@ -27,10 +27,8 @@ beforeAll(async () => {
     SABAKAN_PORTAL_DEPLOY_TARGETS: `bot=${botDir}`,
     SABAKAN_PORTAL_PEERS: "testhost=127.0.0.1",
     SABAKAN_PORTAL_SERVICES: "definitely-not-a-real-unit-xyz",
-    // -------------------------------------------------------
-    // 既存 CRUD / WS テストのため危険機能を明示的に有効化する
+    // 🧪 既存 CRUD / WS テストのため危険機能を明示的に有効化する
     // (reboot は無害な "true" コマンドに差し替え)
-    // -------------------------------------------------------
     SABAKAN_PORTAL_ENABLE_TERMINAL: "1",
     SABAKAN_PORTAL_ENABLE_FILE_WRITE: "1",
     SABAKAN_PORTAL_ENABLE_SERVICE_ACTIONS: "1",
@@ -86,9 +84,7 @@ describe("http 結合", () => {
     const summary = await (await fetch(origin + "/api/v2/summary")).json() as any;
     expect(summary.me).toBe(true);
     expect(summary.ok).toBe(true);
-    // ---------------------
-    // not-found unit は除外
-    // ---------------------
+    // 📌 not-found unit は除外
     expect(summary.services.total).toBe(0);
 
     const peers = await (await fetch(origin + "/api/v2/peers")).json() as any;
@@ -106,33 +102,23 @@ describe("http 結合", () => {
 
     const alerts = await (await fetch(origin + "/api/v2/alerts")).json() as any;
     expect(alerts.active).toEqual([]);
-    // ------------------
-    // Webhook 未設定
-    // ------------------
+    // ⚙️ Webhook 未設定
     expect((await post("/api/v2/alerts/test", {})).status).toBe(400);
   });
 
   test("Origin / CSRF ガード", async () => {
-    // ---------------------------------
-    // X-Portal-Request 無し POST は 403
-    // ---------------------------------
+    // 📌 X-Portal-Request 無し POST は 403
     const noCsrf = await fetch(origin + "/api/v2/files/mkdir", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ path: "/x" }),
     });
     expect(noCsrf.status).toBe(403);
-    // -----------------------------------------
-    // 悪意ある Origin は GET でも POST でも 403
-    // -----------------------------------------
+    // 📌 悪意ある Origin は GET でも POST でも 403
     expect((await fetch(origin + "/api/v2/status", { headers: { Origin: "https://evil.com" } })).status).toBe(403);
     expect((await post("/api/v2/reboot", {}, { Origin: "https://evil.com" })).status).toBe(403);
-    // -------------------------------
-    // 許可 Origin (ポート違い) は通る
-    // -------------------------------
+    // 📌 許可 Origin (ポート違い) は通る
     expect((await fetch(origin + "/api/v2/status", { headers: { Origin: "http://127.0.0.1:8801" } })).status).toBe(200);
-    // ---------------------------------
-    // text/plain の単純リクエストは拒否
-    // ---------------------------------
+    // 🌐 text/plain の単純リクエストは拒否
     const plain = await fetch(origin + "/api/v2/files/delete", {
       method: "POST",
       headers: { "Content-Type": "text/plain", "X-Portal-Request": "1" },
@@ -153,9 +139,7 @@ describe("http 結合", () => {
     const etag = asset.headers.get("etag")!;
     expect((await fetch(origin + "/assets/app-abc.js", { headers: { "If-None-Match": etag } })).status).toBe(304);
 
-    // ------------------------------------------------------------
-    // fetch クライアントが %2e%2e を正規化するため生ソケットで脱出試行を送る
-    // ------------------------------------------------------------
+    // 🌐 fetch クライアントが %2e%2e を正規化するため生ソケットで脱出試行を送る
     const { connect } = await import("node:net");
     const rawStatus = await new Promise<string>((resolveP) => {
       const sock = connect(portal.port, "127.0.0.1", () => {
@@ -166,9 +150,7 @@ describe("http 結合", () => {
       sock.on("end", () => resolveP(data));
       sock.on("error", () => resolveP(""));
     });
-    // ------------------------------------------------------------
-    // Bun.serve が URL を正規化するため 403/404 のどちらかで、内容は漏れない
-    // ------------------------------------------------------------
+    // 📌 Bun.serve が URL を正規化するため 403/404 のどちらかで、内容は漏れない
     expect(rawStatus.split("\r\n")[0]).toMatch(/40[34]/);
     expect(rawStatus).not.toContain("secret\n");
     expect((await fetch(origin + "/assets/missing.js")).status).toBe(404);
@@ -197,18 +179,14 @@ describe("http 結合", () => {
     expect(new Uint8Array(await download.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
 
     expect((await post("/api/v2/files/rename", { from: "/docs/a.txt", to: "/docs/b.txt" })).status).toBe(200);
-    // ------------------------------------------------
-    // symlink 脱出の読み取りは 403、ルート外指定も拒否
-    // ------------------------------------------------
+    // 🧭 symlink 脱出の読み取りは 403、ルート外指定も拒否
     expect((await fetch(origin + "/api/v2/files/read?path=/escape.txt")).status).toBe(403);
     expect((await fetch(origin + "/api/v2/files/read?path=/../secret.txt")).status).toBe(403);
     expect((await post("/api/v2/files/delete", { path: "/" })).status).toBe(400);
     expect((await post("/api/v2/files/delete", { path: "/docs" })).status).toBe(200);
     expect(existsSync(join(root, "docs"))).toBe(false);
 
-    // ------------------------
-    // 監査ログに記録されている
-    // ------------------------
+    // 📝 監査ログに記録されている
     const audit = await (await fetch(origin + "/api/v2/audit?limit=50")).json() as any;
     const actions = audit.entries.map((e: any) => e.action);
     expect(actions).toContain("files.save");
@@ -250,13 +228,9 @@ describe("http 結合", () => {
   });
 
   test("features 有効時: サービス操作・再起動がゲートを通る", async () => {
-    // --------------------------------------------
-    // 不明な種別は 400 (403 ではない = ゲート通過)
-    // --------------------------------------------
+    // 📌 不明な種別は 400 (403 ではない = ゲート通過)
     expect((await post("/api/v2/services/action", { kind: "nope", name: "x", action: "restart" })).status).toBe(400);
-    // ----------------------------------------------------------
-    // rebootCmd は "true" に差し替え済みなので実際に再起動しない
-    // ----------------------------------------------------------
+    // 🚀 rebootCmd は "true" に差し替え済みなので実際に再起動しない
     expect((await post("/api/v2/reboot", {})).status).toBe(200);
   });
 
@@ -266,9 +240,7 @@ describe("http 結合", () => {
       SABAKAN_PORTAL_ROOT: root,
       SABAKAN_PORTAL_DATA_DIR: join(base, "data-disabled"),
       SABAKAN_PORTAL_DEPLOY_DIR: join(base, "deploy-disabled"),
-      // --------------------------------------------------
-      // peers / features は未設定 = 既定 (空 / 全て false)
-      // --------------------------------------------------
+      // ⚙️ peers / features は未設定 = 既定 (空 / 全て false)
     }), {
       port: 0, bindIp: "127.0.0.1", enableTimers: false,
       assets: {}, webDistDir: join(base, "no-web-dist"),
@@ -289,24 +261,18 @@ describe("http 結合", () => {
       expect(meta.features.reboot).toBe(false);
       expect(meta.peers).toEqual([]);
 
-      // ------------------------------
-      // peers 未設定でも自台のみが返る
-      // ------------------------------
+      // ⚙️ peers 未設定でも自台のみが返る
       const peers = await (await fetch(o + "/api/v2/peers")).json() as any;
       expect(peers.peers).toHaveLength(1);
       expect(peers.peers[0].me).toBe(true);
       expect(peers.peers[0].name).toBe("testhost");
 
-      // ---------------------------------------------------------
-      // ターミナル WS はアップグレード前に 403 + 有効化方法の案内
-      // ---------------------------------------------------------
+      // 📌 ターミナル WS はアップグレード前に 403 + 有効化方法の案内
       const wsRes = await fetch(o + "/ws/terminal");
       expect(wsRes.status).toBe(403);
       expect((await wsRes.json() as any).error).toContain("SABAKAN_PORTAL_ENABLE_TERMINAL");
 
-      // --------------------------
-      // ファイル書込み系は全て 403
-      // --------------------------
+      // 📁 ファイル書込み系は全て 403
       for (const [path, body] of [
         ["/api/v2/files/save", { path: "/hello.txt", content: "x" }],
         ["/api/v2/files/mkdir", { path: "/newdir" }],
@@ -326,9 +292,7 @@ describe("http 結合", () => {
       expect(existsSync(join(root, "hello.txt"))).toBe(true);
       expect(existsSync(join(root, "newdir"))).toBe(false);
 
-      // --------------------------
-      // サービス操作・再起動も 403
-      // --------------------------
+      // 🚀 サービス操作・再起動も 403
       const svc = await postD("/api/v2/services/action", { kind: "systemd", name: "x", action: "restart" });
       expect(svc.status).toBe(403);
       expect((await svc.json() as any).error).toContain("SABAKAN_PORTAL_ENABLE_SERVICE_ACTIONS");
@@ -336,9 +300,7 @@ describe("http 結合", () => {
       expect(reboot.status).toBe(403);
       expect((await reboot.json() as any).error).toContain("SABAKAN_PORTAL_ENABLE_REBOOT");
 
-      // ----------------------
-      // 閲覧・ダウンロードは可
-      // ----------------------
+      // 📌 閲覧・ダウンロードは可
       expect((await fetch(o + "/api/v2/files?path=/")).status).toBe(200);
       const read = await (await fetch(o + "/api/v2/files/read?path=/hello.txt")).json() as any;
       expect(read.content).toBe("hello");
@@ -365,9 +327,7 @@ describe("http 結合", () => {
       ws.onerror = () => { clearTimeout(timer); reject(new Error("ws error")); };
     });
     await new Promise<void>((resolveP) => { ws.onopen = () => resolveP(); });
-    // --------------------
-    // クランプされ落ちない
-    // --------------------
+    // 📌 クランプされ落ちない
     ws.send(JSON.stringify({ type: "resize", cols: 99999, rows: -5 }));
     ws.send(new TextEncoder().encode("echo portal-echo-ok\n"));
     await done;

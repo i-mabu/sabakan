@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// systemd / pm2 サービス状態・操作、apt 更新、再起動予約 (現行 portal_services.py を移植)。
-// ------------------------------------------------------------
+// 🚀 systemd / pm2 サービス状態・操作、apt 更新、再起動予約 (現行 portal_services.py を移植)。
 import { existsSync, readFileSync } from "node:fs";
 import {
   SELF_UNIT_NAMES,
@@ -73,9 +71,7 @@ export class ServicesProvider {
           { timeoutMs: 5000 },
         );
         const props = parseSystemctlShow(res.stdout);
-        // ------------------------------
-        // この台に無いユニットは出さない
-        // ------------------------------
+        // 📌 この台に無いユニットは出さない
         if (props.LoadState === "not-found") return null;
         const entry: ServiceInfo = {
           name: unit, kind: "systemd",
@@ -127,9 +123,7 @@ export class ServicesProvider {
     if (kind === "systemd") {
       if (![...this.config.services, ...SELF_UNITS].includes(name)) throw new HttpError(400, "対象外のユニットです");
       if (isSelfUnitName(name)) {
-        // ----------------------------------------------------
-        // 自分自身は再起動のみ。止めるとポータルに戻れなくなる
-        // ----------------------------------------------------
+        // 🚀 自分自身は再起動のみ。止めるとポータルに戻れなくなる
         if (action !== "restart") {
           throw new HttpError(400, "sabakan 自身は再起動のみ可能です（止めるとポータルに入れなくなります）");
         }
@@ -145,9 +139,7 @@ export class ServicesProvider {
   }
 }
 
-// -------------------------------
-// apt 更新情報 (600 秒キャッシュ)
-// -------------------------------
+// ⚡ apt 更新情報 (600 秒キャッシュ)
 
 const UPGRADABLE_RE = /^([^/\s]+)\/\S+\s+(\S+)\s+\S+\s+\[upgradable from:\s*([^\]]+)\]/;
 export function parseAptUpgradable(text: string): { name: string; new: string; old: string }[] {
@@ -175,9 +167,7 @@ export class UpdatesProvider {
       try {
         rebootPkgs = readFileSync("/var/run/reboot-required.pkgs", "utf-8")
           .split("\n").map((s) => s.trim()).filter(Boolean);
-      // ------------------
-      // 無ければ空
-      // ------------------
+      // 📌 無ければ空
       } catch { }
       data = {
         updates, count: updates.length,

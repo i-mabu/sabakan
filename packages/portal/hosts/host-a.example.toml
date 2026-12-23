@@ -1,61 +1,61 @@
-# sabakan-portal 設定例: host-a（Tailscale 内運用の推奨例）
+# ⚙️ sabakan-portal 設定例: host-a（Tailscale 内運用の推奨例）
 #
-# これはテンプレートです。実値を書いたファイルはリポジトリにコミットせず、
+# 📁 これはテンプレートです。実値を書いたファイルはリポジトリにコミットせず、
 # 各ホストのローカル（/etc/sabakan/portal.toml）に配置してください。
 # 手順は hosts/README.md を参照。
 #
-# この例は「信頼できる Tailscale ネットワーク内でのみ到達可能」という前提で、
+# 🌐 この例は「信頼できる Tailscale ネットワーク内でのみ到達可能」という前提で、
 # 危険な機能（features）をすべて有効化し、ファイル操作ルートを "/" にした構成です。
 # 公開ネットワークに晒す構成ではありません。有効化する機能は必要最小限に絞ってください。
 # 秘密情報（Webhook URL 等）はここに書かず、環境変数で渡してください。
 
 name = "host-a"
 port = 8800
-# "auto" は Tailscale IP 自動検出の明示的な opt-in です。
+# 💡 "auto" は Tailscale IP 自動検出の明示的な opt-in です。
 # 起動時に `tailscale ip -4` で自ホストの Tailscale IP を検出してバインドします。
 # 検出できない場合はリトライのうえ 127.0.0.1 にフォールバックし、その旨をログに明示します。
 # 既定値は "127.0.0.1"（ローカルホストのみ）です。
 bind = "auto"
-# ファイルマネージャーのルート。既定値は実行ユーザーのホームディレクトリです。
+# 📁 ファイルマネージャーのルート。既定値は実行ユーザーのホームディレクトリです。
 # "/" は全ファイルへのアクセスを許すため、信頼できるネットワーク内運用でのみ使ってください。
 root = "/"
 
-# 監視対象 systemd ユニット（例）。実環境に合わせて編集してください。
+# 🩺 監視対象 systemd ユニット（例）。実環境に合わせて編集してください。
 services = ["example.service"]
 
-# デプロイ用データ（ステージング・バックアップ・状態）の置き場所。
+# 💾 デプロイ用データ（ステージング・バックアップ・状態）の置き場所。
 deployDir = "/var/lib/sabakan/portal/deploy"
-# 履歴・アラート・監査ログ（sqlite）の置き場所。
+# 🗄️ 履歴・アラート・監査ログ（sqlite）の置き場所。
 # systemd ユニットの StateDirectory=sabakan/portal（/var/lib/sabakan/portal）と整合させてください。
 dataDir = "/var/lib/sabakan/portal"
-# メトリクス履歴の保持日数。
+# 📝 メトリクス履歴の保持日数。
 historyRetentionDays = 7
 
-# Tailscale Serve 経由アクセス時の許可ユーザーリスト（任意）。
+# 👤 Tailscale Serve 経由アクセス時の許可ユーザーリスト（任意）。
 # 空 = 制限なし（identity があれば監査ログに記録のみ）。
 allowedUsers = []
-# Host / Origin 許可リストへの追加ホスト名（任意。既定で自ホスト名・MagicDNS 名・
+# 💡 Host / Origin 許可リストへの追加ホスト名（任意。既定で自ホスト名・MagicDNS 名・
 # バインド IP・localhost 系が許可されます）。
 allowedHosts = []
 
-# サーバー再起動コマンド（任意。未指定時は既定の再起動コマンドを使います）。
+# 🤖 サーバー再起動コマンド（任意。未指定時は既定の再起動コマンドを使います）。
 # rebootCmd = "systemctl reboot"
 
-# 危険な機能の opt-in フラグ。すべて既定 false です。
+# ⚠️ 危険な機能の opt-in フラグ。すべて既定 false です。
 # 環境変数 SABAKAN_PORTAL_ENABLE_TERMINAL / SABAKAN_PORTAL_ENABLE_FILE_WRITE /
 # SABAKAN_PORTAL_ENABLE_SERVICE_ACTIONS / SABAKAN_PORTAL_ENABLE_REBOOT でも有効化できます。
 # この例では Tailscale 内運用を前提にすべて有効化していますが、
 # 不要なものは false のままにしてください。
 [features]
-# Web ターミナル（実行ユーザーのログインシェル。root 実行時は root シェル）。
+# 👤 Web ターミナル（実行ユーザーのログインシェル。root 実行時は root シェル）。
 terminal = true
-# ファイルの書き込み・アップロード・作成・改名・削除（閲覧・ダウンロードは既定で可）。
+# 📁 ファイルの書き込み・アップロード・作成・改名・削除（閲覧・ダウンロードは既定で可）。
 fileWrite = true
-# systemd / pm2 サービスの start / stop / restart。
+# 💡 systemd / pm2 サービスの start / stop / restart。
 serviceActions = true
-# サーバー再起動。
+# 🚀 サーバー再起動。
 reboot = true
-# 以下は既定 false のまま推奨。必要な台でのみ個別に有効化してください。
+# 💡 以下は既定 false のまま推奨。必要な台でのみ個別に有効化してください。
 # バックアップからのワンクリック復元 / 設定 GUI / 全台一括操作 /
 # 自己アップデート / Web Push 購読。
 deployRestore = false
@@ -64,7 +64,7 @@ bulkActions = false
 selfUpdate = false
 push = false
 
-# 横断表示するピア（自ホストを含む例）。既定値は空です。
+# 🎨 横断表示するピア（自ホストを含む例）。既定値は空です。
 # host は MagicDNS 名を推奨します（IP 直書きはアドレス変更に弱いため避けてください）。
 # 以下は例示用の名前です。実際の tailnet 名に置き換えてください。
 [[peers]]
@@ -82,14 +82,14 @@ name = "host-c"
 host = "host-c.example-tailnet.ts.net"
 port = 8800
 
-# サービスリンク（任意）。
+# 💡 サービスリンク（任意）。
 [[links]]
 name = "example"
 url = "https://example.com/"
 info = ""
 desc = "説明（例）"
 
-# デプロイ対象（任意）。設定すること自体が opt-in で、未設定ならデプロイ機能は無効です。
+# ⚙️ デプロイ対象（任意）。設定すること自体が opt-in で、未設定ならデプロイ機能は無効です。
 # 対象は任意のアプリケーション／サービスを想定します（pm2 管理下のものは反映後に再起動されます）。
 # [[deployTargets]]
 # name = "example-app"
@@ -97,16 +97,16 @@ desc = "説明（例）"
 # protect = ["start.sh"] # 上書きから追加で保護するファイル（.env / venv / .git 等は常に保護）
 
 [alerts]
-# しきい値アラート（%）。通知先 Webhook URL は環境変数 SABAKAN_PORTAL_WEBHOOK_URL のみで渡します。
+# ⚙️ しきい値アラート（%）。通知先 Webhook URL は環境変数 SABAKAN_PORTAL_WEBHOOK_URL のみで渡します。
 cpuPct = 95
 memPct = 90
 diskPct = 90
-# 同一ルールの再通知を抑止するクールダウン（分）。
+# 📨 同一ルールの再通知を抑止するクールダウン（分）。
 cooldownMin = 30
-# ピア到達不可もアラート対象にするか。
+# 💡 ピア到達不可もアラート対象にするか。
 checkPeers = true
 
-# 自己監視ツール（guard）状態連携（任意・opt-in）。未設定ならホームに表示されません。
+# ⚙️ 自己監視ツール（guard）状態連携（任意・opt-in）。未設定ならホームに表示されません。
 # 状態ディレクトリ内の state.json / events.jsonl / guard.log を読み取り専用で表示します。
 # guard の dry-run は状態ファイルを書かないため、dry-run 運用中は dryRun = true を
 # 宣言するか、dry-run 出力先を dryRunStateDir に指定してください。
@@ -116,13 +116,13 @@ checkPeers = true
 # dryRunStateDir = "/var/lib/sabakan/guard-dry-run"
 # staleAfterSec = 900
 
-# ディスク内訳の走査許可パス（任意）。既定は root のみ。走査は手動実行＋キャッシュです。
+# 📁 ディスク内訳の走査許可パス（任意）。既定は root のみ。走査は手動実行＋キャッシュです。
 # [disk]
 # paths = ["/"]
 # cacheTtlSec = 600
 # timeoutMs = 15000
 
-# デプロイ対象のヘルスチェック例 (任意)。反映後に URL (2xx) / コマンド (終了コード0) を
+# 🤖 デプロイ対象のヘルスチェック例 (任意)。反映後に URL (2xx) / コマンド (終了コード0) を
 # 確認し、失敗時は反映前バックアップへ自動ロールバックします (autoRollback=false で無効化)。
 # [[deployTargets]]
 # name = "example-app"
@@ -133,7 +133,7 @@ checkPeers = true
 # healthRetries = 3
 # autoRollback = true
 
-# 外部自己監視 (guard) のチェック宣言 (任意)。portal は対処を実行せず、
+# 🩺 外部自己監視 (guard) のチェック宣言 (任意)。portal は対処を実行せず、
 # 設定 GUI (features.configEdit) の編集対象として保持します。状態連携の [guard] とは別です。
 # [guardChecks]
 # enabled = false
@@ -142,12 +142,12 @@ checkPeers = true
 # restartFailed = false # 失敗サービスの自動再起動 (危険設定)
 # logTruncateMb = 0     # 0 = 無効
 
-# 更新アーティファクト配布 (任意)。設定すると配下ファイルを
+# ⚙️ 更新アーティファクト配布 (任意)。設定すると配下ファイルを
 # /updates/<filename> で読み取り専用配信します (basename のみ・一覧なし)。
 # 他台の updateComponents 取得元をプライベートネットワーク内で完結させる用途。
 # updateArtifactsDir = "/srv/sabakan/updates"
 
-# 自己アップデート対象 (任意、features.selfUpdate と併用)。
+# 💡 自己アップデート対象 (任意、features.selfUpdate と併用)。
 # 取得元 URL (https 必須) と SHA-256 を宣言し、不一致は拒否されます。
 # 取得元は GitHub Releases 等の公開 URL でも、配布用 portal の
 # https://<配布ホスト>/updates/<filename> でも構いません。
@@ -165,6 +165,6 @@ checkPeers = true
 # sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
 # installPath = "/usr/local/bin/sabakan-guard"
 
-# Web Push の VAPID subject (任意、features.push と併用)。
+# 🌐 Web Push の VAPID subject (任意、features.push と併用)。
 # 秘密鍵は各台で自動生成され dataDir/vapid.json (0600) に保存されます。
 # pushSubject = "mailto:admin@example.com"

@@ -49,20 +49,14 @@ describe("config", () => {
   test("起動時警告: 非ループバック+危険機能 / root=/", () => {
     const safe = buildConfig({}, { HOME: "/home/example" });
     expect(startupWarnings(safe, "127.0.0.1")).toEqual([]);
-    // --------------------------------------------
-    // 危険機能が無効なら非ループバックでも警告なし
-    // --------------------------------------------
+    // ⚠️ 危険機能が無効なら非ループバックでも警告なし
     expect(startupWarnings(safe, "100.64.0.1")).toEqual([]);
     const risky = buildConfig(
       { root: "/", features: { terminal: true } }, {},
     );
-    // ------------------
-    // root のみ
-    // ------------------
+    // 📌 root のみ
     expect(startupWarnings(risky, "127.0.0.1")).toHaveLength(1);
-    // ------------------
-    // bind + root
-    // ------------------
+    // 📌 bind + root
     expect(startupWarnings(risky, "100.64.0.1")).toHaveLength(2);
   });
 
@@ -80,9 +74,7 @@ describe("config", () => {
     expect(cfg.port).toBe(8801);
     expect(cfg.services).toEqual(["a", "b"]);
     expect(cfg.peers[0]!.port).toBe(8800);
-    // ---------------------------
-    // 不正な links は WARN + 無視
-    // ---------------------------
+    // 📌 不正な links は WARN + 無視
     expect(cfg.links).toHaveLength(1);
     expect(cfg.deployTargets[0]!.protect).toContain("start.sh");
     expect(cfg.deployTargets[0]!.protect).toContain(".env");

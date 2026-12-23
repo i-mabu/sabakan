@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// 状態保存: JSON を原子的 (tmp + fsync + rename) に書き込む。
+// 📁 状態保存: JSON を原子的 (tmp + fsync + rename) に書き込む。
 // 破損した状態ファイルは退避して空状態から始める (監視を止めない)。
-// ------------------------------------------------------------
 import {
   closeSync,
   existsSync,
@@ -23,9 +21,7 @@ import {
   type RunSummaryState,
 } from "./types.ts";
 
-// ------------------------------------------------------------
-// 構造化観測値の取り込み。巨大・循環・非JSON値は捨てる (状態ファイルを守る)。
-// ------------------------------------------------------------
+// 📁 構造化観測値の取り込み。巨大・循環・非JSON値は捨てる (状態ファイルを守る)。
 function sanitizeData(raw: unknown): Record<string, unknown> | undefined {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
   try {
@@ -177,9 +173,7 @@ export class StateStore {
       return sanitizeState(JSON.parse(readFileSync(this.file, "utf8")));
     } catch (e) {
       if (opts.readOnly) {
-        // --------------------------------------------------------
-        // dry-run が本番状態を読む場合など、ファイルに一切触らない
-        // --------------------------------------------------------
+        // 📁 dry-run が本番状態を読む場合など、ファイルに一切触らない
         log(`状態ファイルが破損しているため空状態として読みます (read-only): ${this.file} (${(e as Error).message})`);
         return emptyState();
       }
@@ -187,9 +181,7 @@ export class StateStore {
       try {
         renameSync(this.file, backup);
       } catch {
-        // --------------------
-        // 退避できなくても続行
-        // --------------------
+        // 📌 退避できなくても続行
       }
       log(`状態ファイルが破損していたため退避して初期化しました: ${backup} (${(e as Error).message})`);
       return emptyState();
@@ -207,9 +199,7 @@ export class StateStore {
       closeSync(fd);
     }
     renameSync(tmp, this.file);
-    // ------------------------------------------------------------
-    // ディレクトリ自体の fsync で rename の永続化を図る (失敗しても致命ではない)
-    // ------------------------------------------------------------
+    // ⚠️ ディレクトリ自体の fsync で rename の永続化を図る (失敗しても致命ではない)
     try {
       const dfd = openSync(dirname(this.file), "r");
       try {
@@ -218,20 +208,16 @@ export class StateStore {
         closeSync(dfd);
       }
     } catch {
-      // ------------------
-      // 一部 FS では不可
-      // ------------------
+      // 📌 一部 FS では不可
     }
   }
 }
 
-// ------------------------------------------------------------
-// 旧版 (Bash) の状態ファイルを取り込む。
+// 📁 旧版 (Bash) の状態ファイルを取り込む。
 // - state.tsv: 名前 \t 最終再起動epoch \t 接続なし連続回数
 // - notice_state.tsv: 機能 \t 連続失敗 \t 通知済み(0/1) \t 発生epoch
 // - board_message_id: 数字のみのテキスト
 // チェック id または対象名に一致するものだけを反映する。
-// ------------------------------------------------------------
 export function importLegacyState(
   state: GuardState,
   legacyDir: string,

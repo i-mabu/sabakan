@@ -1,9 +1,7 @@
-// ------------------------------------------------------------
-// 起動・バインド解決・systemd watchdog・シグナル処理。
+// 🔧 起動・バインド解決・systemd watchdog・シグナル処理。
 // バインド方針: 既定は 127.0.0.1 (ローカルのみ)。bind="auto" は明示 opt-in で、
 // tailscale ip -4 で自台 IP を検出してリトライし、最終的に 127.0.0.1 へ
 // フォールバックする (WARN 明示)。0.0.0.0 も明示指定時のみ許可し WARN を出す。
-// ------------------------------------------------------------
 import { ConfigError, loadConfig, VERSION, type PortalConfig } from "./config";
 import { createContext, type PortalContext } from "./context";
 import { runCommand, sleep, which } from "./exec";
@@ -11,11 +9,9 @@ import { createFetchHandler } from "./http";
 import { detectTailscaleIp } from "./tailscale";
 import type { TerminalWsData } from "./terminal";
 
-// ------------------------------------------------------------
-// 埋め込みアセット (scripts/embed-assets.ts が生成) を読む。
+// 📌 埋め込みアセット (scripts/embed-assets.ts が生成) を読む。
 // ファイルが無い状態でも起動できるよう動的 import + try/catch。
 // リテラル指定子なので bun build --compile 時にバンドルへ取り込まれる。
-// ------------------------------------------------------------
 export async function loadEmbeddedAssets(): Promise<Record<string, string>> {
   try {
     // @ts-ignore: assets.generated.ts はビルド時に生成される (gitignore 済み)
@@ -28,9 +24,7 @@ export async function loadEmbeddedAssets(): Promise<Record<string, string>> {
   }
 }
 
-// ------------------------------------------------------------
-// bind="auto" の解決: 最大約 30 秒、指数バックオフで tailscale IP を待つ。
-// ------------------------------------------------------------
+// 📌 bind="auto" の解決: 最大約 30 秒、指数バックオフで tailscale IP を待つ。
 export async function resolveAutoBind(
   detect: () => Promise<string | null> = () => detectTailscaleIp(2000),
   deadlineMs = 30_000,
@@ -48,10 +42,8 @@ export async function resolveAutoBind(
   return "127.0.0.1";
 }
 
-// ------------------------------------------------------------
-// 起動時警告: ループバック以外へ開いた状態で危険機能が有効な場合と、
+// ⚠️ 起動時警告: ループバック以外へ開いた状態で危険機能が有効な場合と、
 // ファイル閲覧ルートが "/" 全体の場合に WARN する。
-// ------------------------------------------------------------
 export function startupWarnings(config: PortalConfig, bindIp: string): string[] {
   const warnings: string[] = [];
   const isLoopback = bindIp === "127.0.0.1" || bindIp === "::1" || bindIp === "localhost";
@@ -77,13 +69,9 @@ export function startupWarnings(config: PortalConfig, bindIp: string): string[] 
 }
 
 export interface StartOptions {
-  // -------------------------
-  // 0 = 任意ポート (テスト用)
-  // -------------------------
+  // 🧪 0 = 任意ポート (テスト用)
   port?: number;
-  // ----------------------------
-  // 指定時は bind 解決をスキップ
-  // ----------------------------
+  // 📌 指定時は bind 解決をスキップ
   bindIp?: string;
   assets?: Record<string, string>;
   webDistDir?: string;
@@ -141,9 +129,7 @@ export async function startPortalServer(
     },
   });
 
-  // ------------------------------------------------------------
-  // バインド失敗時はリトライし、それでも駄目なら 127.0.0.1 へフォールバック
-  // ------------------------------------------------------------
+  // ⚠️ バインド失敗時はリトライし、それでも駄目なら 127.0.0.1 へフォールバック
   let server: Bun.Server<TerminalWsData> | null = null;
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 5 && !server; attempt++) {
@@ -169,9 +155,7 @@ export async function startPortalServer(
 
   ctx.bindIp = bindIp;
   const actualPort = server.port ?? port;
-  // -----------------------------------
-  // summary の URL 生成に実ポートを使う
-  // -----------------------------------
+  // 📌 summary の URL 生成に実ポートを使う
   if (opts.port !== undefined) config.port = actualPort;
   console.log(
     `[sabakan-portal] sabakan v${VERSION} listening on ${bindIp}:${actualPort} ` +
@@ -187,9 +171,7 @@ export async function startPortalServer(
   };
 }
 
-// ------------------------------------------------------------
-// systemd watchdog: NOTIFY_SOCKET があれば READY / WATCHDOG を送る。
-// ------------------------------------------------------------
+// 📌 systemd watchdog: NOTIFY_SOCKET があれば READY / WATCHDOG を送る。
 export function startWatchdog(env: Record<string, string | undefined> = process.env): () => void {
   if (!env.NOTIFY_SOCKET || !which("systemd-notify")) return () => {};
   void runCommand(["systemd-notify", "READY=1"], { timeoutMs: 3000 });

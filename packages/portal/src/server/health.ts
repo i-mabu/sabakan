@@ -1,8 +1,6 @@
-// ------------------------------------------------------------
-// 反映後ヘルスチェック (URL / コマンド)。デプロイと自己アップデートで共用する。
+// 🤖 反映後ヘルスチェック (URL / コマンド)。デプロイと自己アップデートで共用する。
 // 設定宣言者のみが指定できる (リクエストからは受け付けない) ため、
 // コマンドは sh -c で実行する。タイムアウトとリトライを必須とする。
-// ------------------------------------------------------------
 import type { HealthCheckResult } from "../shared/types";
 import { runCommand, sleep, type RunResult } from "./exec";
 
@@ -41,13 +39,9 @@ export async function runHealthCheck(spec: HealthSpec, deps: HealthDeps = {}): P
           signal: AbortSignal.timeout(timeoutMs),
           redirect: "manual",
         });
-        // -------------------------------------------------------
-        // 3xx は「応答している」とみなす (ログインリダイレクト等)
-        // -------------------------------------------------------
+        // 📝 3xx は「応答している」とみなす (ログインリダイレクト等)
         if (res.status < 200 || res.status >= 400) problems.push(`URL ${spec.url} が HTTP ${res.status}`);
-        // ------------------
-        // ignore
-        // ------------------
+        // 📌 ignore
         try { await res.body?.cancel(); } catch { }
       } catch (e) {
         problems.push(`URL ${spec.url} に接続できません: ${e instanceof Error ? e.message : e}`);

@@ -13,9 +13,7 @@ import { usePortal } from "../store";
 
 const splitList = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
 
-// ------------------------------------------
-// 設定 GUI
-// ------------------------------------------
+// ⚙️ 設定 GUI
 
 function SettingsSection() {
   const { meta, toast, confirm } = usePortal();
@@ -214,9 +212,7 @@ function SettingsSection() {
   );
 }
 
-// ------------------------------------------
-// 全台一括操作
-// ------------------------------------------
+// 📌 全台一括操作
 
 function BulkSection() {
   const { meta, peers, toast, confirm } = usePortal();
@@ -353,9 +349,7 @@ function BulkSection() {
   );
 }
 
-// ------------------------------------------
-// 自己アップデート
-// ------------------------------------------
+// 📌 自己アップデート
 
 function SelfUpdateSection() {
   const { meta, peers, toast, confirm } = usePortal();
@@ -493,9 +487,7 @@ function SelfUpdateSection() {
   );
 }
 
-// ------------------------------------------
-// PWA / Web Push
-// ------------------------------------------
+// 📌 PWA / Web Push
 
 function PwaSection() {
   const { toast } = usePortal();

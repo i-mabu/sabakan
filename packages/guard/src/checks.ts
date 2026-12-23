@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// チェック評価: 宣言されたチェックを実行し ok / failing / unknown / skipped を返す。
+// 📌 チェック評価: 宣言されたチェックを実行し ok / failing / unknown / skipped を返す。
 // 取得失敗は unknown であり、異常とは扱わない (誤対処の防止)。
-// ------------------------------------------------------------
 import type { Providers } from "./providers.ts";
 import type { CheckConfig, CheckResult } from "./types.ts";
 

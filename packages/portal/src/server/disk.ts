@@ -1,8 +1,6 @@
-// ------------------------------------------------------------
-// ディスク内訳: マウント別使用率・inode と、大きなディレクトリ Top。
+// 📁 ディスク内訳: マウント別使用率・inode と、大きなディレクトリ Top。
 // 走査は手動実行 + キャッシュのみ (定期走査はしない)。対象は設定 disk.paths
 // 配下に限定し、タイムアウト・件数上限・同一ファイルシステム内のみで打ち切る。
-// ------------------------------------------------------------
 import { lstatSync, readdirSync, readFileSync, realpathSync, statfsSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import type { DiskResponse, DiskScanResult, MountInfo } from "../shared/types";
@@ -19,9 +17,7 @@ const TOP_DIRS = 20;
 
 export interface MountEntry { device: string; mountPoint: string; fsType: string }
 
-// --------------------------------------------------------
-// /proc/mounts の解析 (空白は \040 等のエスケープを戻す)。
-// --------------------------------------------------------
+// 📌 /proc/mounts の解析 (空白は \040 等のエスケープを戻す)。
 export function parseMounts(text: string): MountEntry[] {
   const unescape = (s: string) => s.replace(/\\(040|011|012|134)/g, (m) =>
     m === "\\040" ? " " : m === "\\011" ? "\t" : m === "\\012" ? "\n" : "\\");
@@ -64,17 +60,13 @@ export function mountInfos(mountsText?: string): MountInfo[] {
         total, used, free, pct: usagePct(used, total),
         inodesTotal, inodesUsed, inodesFree, inodePct: usagePct(inodesUsed, inodesTotal),
       });
-    // --------------------------
-    // 読めないマウントは出さない
-    // --------------------------
+    // 📌 読めないマウントは出さない
     } catch { }
   }
   return infos.sort((a, b) => a.mountPoint.localeCompare(b.mountPoint));
 }
 
-// ----------------------------------------------
-// 走査対象が許可パス配下か検証して実パスを返す。
-// ----------------------------------------------
+// 🧪 走査対象が許可パス配下か検証して実パスを返す。
 export function resolveScanPath(config: PortalConfig, requested: string | null): string {
   const allowed = config.disk.paths;
   const target = requested ? resolve(requested) : allowed[0]!;
@@ -91,10 +83,8 @@ export function resolveScanPath(config: PortalConfig, requested: string | null):
   return real;
 }
 
-// ------------------------------------------------------------
-// ディレクトリ走査 (同期・上限付き)。symlink は辿らず、別デバイスの
+// 📁 ディレクトリ走査 (同期・上限付き)。symlink は辿らず、別デバイスの
 // マウントへは降りない。タイムアウト/件数上限で truncated=true にして返す。
-// ------------------------------------------------------------
 export function scanDirectory(
   root: string, opts: { timeoutMs: number; maxEntries?: number; topN?: number; now?: () => number },
 ): DiskScanResult {
@@ -105,9 +95,7 @@ export function scanDirectory(
   const errors: string[] = [];
   let totalBytes = 0, fileCount = 0, dirCount = 0, entries = 0, truncated = false;
   let rootDev: number | null = null;
-  // ------------------
-  // 下でエラーになる
-  // ------------------
+  // ⚠️ 下でエラーになる
   try { rootDev = statSync(root).dev; } catch { }
 
   const stack: string[] = [root];
@@ -127,23 +115,17 @@ export function scanDirectory(
       let st;
       try {
         st = lstatSync(path);
-        // ------------------
-        // symlink は辿らない
-        // ------------------
+        // 📌 symlink は辿らない
         if (st.isSymbolicLink()) continue;
       } catch { continue; }
       if (st.isDirectory()) {
-        // --------------------
-        // 別マウントへ降りない
-        // --------------------
+        // 📌 別マウントへ降りない
         if (rootDev !== null && st.dev !== rootDev) continue;
         stack.push(path);
       } else if (st.isFile()) {
         fileCount++;
         totalBytes += st.size;
-        // ----------------------------------------
-        // 祖先ディレクトリすべてに加算 (root まで)
-        // ----------------------------------------
+        // 📁 祖先ディレクトリすべてに加算 (root まで)
         let cur = dir;
         for (;;) {
           dirBytes.set(cur, (dirBytes.get(cur) ?? 0) + st.size);
@@ -166,9 +148,7 @@ export function scanDirectory(
   };
 }
 
-// -------------------------------------------------------
-// 走査結果キャッシュ (パス単位)。手動実行でのみ更新する。
-// -------------------------------------------------------
+// 📁 走査結果キャッシュ (パス単位)。手動実行でのみ更新する。
 const scanCache = new Map<string, DiskScanResult>();
 const inflight = new Map<string, Promise<DiskScanResult>>();
 
@@ -190,9 +170,7 @@ export async function runDiskScan(
   }
   const existing = inflight.get(target);
   if (existing) return { scan: await existing, cached: false };
-  // ------------------------------------------------------------
-  // 同期走査でイベントループを塞ぎすぎないよう、開始だけ次 tick へ譲る
-  // ------------------------------------------------------------
+  // 🚀 同期走査でイベントループを塞ぎすぎないよう、開始だけ次 tick へ譲る
   const job = (async () => {
     await new Promise<void>((r) => setImmediate(r));
     const result = scanDirectory(target, { timeoutMs: config.disk.timeoutMs });

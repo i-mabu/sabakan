@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// 障害タイムライン: メトリクスしきい値超過区間・guard イベント・デプロイ・
+// 🎯 障害タイムライン: メトリクスしきい値超過区間・guard イベント・デプロイ・
 // 監査ログ・アラートを時系列に統合する (自台分)。部分失敗は errors に明示する。
-// ------------------------------------------------------------
 import type { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,9 +17,7 @@ export interface ThresholdInterval {
   start: number; end: number; peak: number; threshold: number;
 }
 
-// ------------------------------------------------------------
-// 分粒度ポイント列から「しきい値以上が続いた区間」を抽出する純粋関数。
-// ------------------------------------------------------------
+// 🔧 分粒度ポイント列から「しきい値以上が続いた区間」を抽出する純粋関数。
 export function thresholdIntervals(
   points: { ts: number; cpu: number | null; mem: number | null; disk: number | null }[],
   thresholds: { cpu: number; mem: number; disk: number },
@@ -33,9 +29,7 @@ export function thresholdIntervals(
     for (const p of points) {
       const v = p[metric];
       const over = v !== null && v >= th;
-      // ---------------------------
-      // 2分を超える欠測は区間を切る
-      // ---------------------------
+      // 📌 2分を超える欠測は区間を切る
       if (cur && p.ts - cur.end > 2 * 60_000) { out.push(cur); cur = null; }
       if (over) {
         if (cur) { cur.end = p.ts; cur.peak = Math.max(cur.peak, v); }
@@ -108,9 +102,7 @@ export function buildTimeline(
     const { events, error } = guardEventsInRange(config, from, to);
     if (error) errors.push(error);
     for (const e of events) {
-      // --------------------------------
-      // 定期実行の記録はノイズのため除外
-      // --------------------------------
+      // 📝 定期実行の記録はノイズのため除外
       if (e.kind === "run") continue;
       items.push({
         id: `guard:${e.at}:${e.kind}:${e.checkId ?? ""}`, ts: e.at, endTs: null,
@@ -136,9 +128,7 @@ export function buildTimeline(
     } catch (e) { errors.push(`アラート履歴を読めません: ${e instanceof Error ? e.message : e}`); }
   }
 
-  // ------------------------------------------------------------
-  // 監査ログ: deploy.* はデプロイ種別、それ以外は監査種別として振り分ける
-  // ------------------------------------------------------------
+  // 📝 監査ログ: deploy.* はデプロイ種別、それ以外は監査種別として振り分ける
   if (kinds.has("audit") || kinds.has("deploy")) {
     try {
       const rows = db.query(
@@ -157,9 +147,7 @@ export function buildTimeline(
     } catch (e) { errors.push(`監査ログを読めません: ${e instanceof Error ? e.message : e}`); }
   }
 
-  // ------------------------------------------------------------
-  // デプロイ状態ファイルの最終デプロイ (監査に無い旧版分も拾う。重複は時刻近傍で除外)
-  // ------------------------------------------------------------
+  // 📁 デプロイ状態ファイルの最終デプロイ (監査に無い旧版分も拾う。重複は時刻近傍で除外)
   if (kinds.has("deploy") && config.deployTargets.length > 0) {
     try {
       const state = JSON.parse(readFileSync(join(config.deployDir, "state.json"), "utf-8")) as
@@ -177,9 +165,7 @@ export function buildTimeline(
           value: null,
         });
       }
-    // -----------------------------------
-    // 状態ファイル不在は通常 (未デプロイ)
-    // -----------------------------------
+    // 📁 状態ファイル不在は通常 (未デプロイ)
     } catch { }
   }
 

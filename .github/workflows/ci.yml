@@ -21,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # 公開リポジトリに個人インフラ情報（実ホスト名・tailnet 名・実 IP 等）が
+      # 💡 公開リポジトリに個人インフラ情報（実ホスト名・tailnet 名・実 IP 等）が
       # 混入していないか、作業ツリーと全履歴の両方をチェックする。
       # 失敗したらビルド前に止める。
       - name: Check for private infrastructure info (working tree)
@@ -70,7 +70,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # 秘密情報（トークン・Webhook URL 等）の混入チェック。
+  # 🔐 秘密情報（トークン・Webhook URL 等）の混入チェック。
   # 全履歴をスキャンするため fetch-depth: 0 で取得する。
   gitleaks:
     timeout-minutes: 10

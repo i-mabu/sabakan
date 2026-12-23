@@ -32,7 +32,7 @@ export default function TerminalPage() {
   const themeRef = useRef(resolvedTheme);
   themeRef.current = resolvedTheme;
 
-  // テーマ切替を既存ターミナルへ反映
+  // 💡 テーマ切替を既存ターミナルへ反映
   useEffect(() => {
     if (termRef.current) termRef.current.options.theme = THEMES[resolvedTheme];
   }, [resolvedTheme]);
@@ -60,7 +60,7 @@ export default function TerminalPage() {
     try {
       fit.fit();
     } catch {
-      /* レイアウト確定前は無視 */
+      /* 🎨 レイアウト確定前は無視 */
     }
     term.focus();
 
@@ -116,7 +116,7 @@ export default function TerminalPage() {
       try {
         fit.fit();
       } catch {
-        /* ignore */
+        /* 💡 ignore */
       }
     });
     observer.observe(container);

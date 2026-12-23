@@ -1,9 +1,7 @@
-// ------------------------------------------------------------
-// sabakan Service Worker
+// 📌 sabakan Service Worker
 // 方針: 鮮度表示を壊さないため、API / SSE / WebSocket / healthz は一切キャッシュしない。
 // キャッシュするのはアプリシェル (index / manifest / icons) とハッシュ付き静的アセットのみ。
 // オフライン時はシェルを表示し、UI 側の「切断・最終更新」表示で古さが分かる状態にする。
-// ------------------------------------------------------------
 const CACHE = "sabakan-shell-v2";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg"];
 
@@ -25,21 +23,15 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  // ------------------
-  // 変更系は素通し
-  // ------------------
+  // 📌 変更系は素通し
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // ------------------------------------------------------------
-  // API / SSE / healthz はネットワークのみ (キャッシュで鮮度を偽らない)
-  // ------------------------------------------------------------
+  // 🌐 API / SSE / healthz はネットワークのみ (キャッシュで鮮度を偽らない)
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/ws/") || url.pathname === "/healthz") {
     return;
   }
-  // ----------------------------------------------
-  // ハッシュ付きアセットは不変なのでキャッシュ優先
-  // ----------------------------------------------
+  // ⚡ ハッシュ付きアセットは不変なのでキャッシュ優先
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
@@ -52,9 +44,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  // ------------------------------------------------------------
-  // ナビゲーション等はネットワーク優先、オフライン時のみシェルへフォールバック
-  // ------------------------------------------------------------
+  // 🌐 ナビゲーション等はネットワーク優先、オフライン時のみシェルへフォールバック
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -77,9 +67,7 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// ------------------------------------------------------------
-// Web Push: サーバーからの通知を表示する (購読は UI の opt-in 操作でのみ行う)
-// ------------------------------------------------------------
+// 🎨 Web Push: サーバーからの通知を表示する (購読は UI の opt-in 操作でのみ行う)
 self.addEventListener("push", (event) => {
   let data = { title: "sabakan", body: "", url: "/" };
   try {

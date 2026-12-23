@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// サーバー全体の依存関係 (context) の組み立て。
+// 📌 サーバー全体の依存関係 (context) の組み立て。
 // アラートの定期評価もここで配線する (評価・通知の実装は alerts.ts)。
-// ------------------------------------------------------------
 import type { Database } from "bun:sqlite";
 import { join } from "node:path";
 import type { Summary } from "../shared/types";
@@ -41,9 +39,7 @@ export interface PortalContext {
   push: PushManager;
   sse: SseHub;
   terminals: TerminalManager;
-  // ------------------------------------------------------------
-  // 埋め込みアセット (キー=相対パス, 値=base64)。空なら webDistDir / プレースホルダ。
-  // ------------------------------------------------------------
+  // 📁 埋め込みアセット (キー=相対パス, 値=base64)。空なら webDistDir / プレースホルダ。
   assets: Record<string, string>;
   webDistDir: string;
   timers: ReturnType<typeof setInterval>[];
@@ -55,9 +51,7 @@ export interface PortalContext {
 export interface ContextOptions {
   assets?: Record<string, string>;
   webDistDir?: string;
-  // ----------------------------------------------
-  // テストでは false にできる (サンプラは常に開始)
-  // ----------------------------------------------
+  // 🧪 テストでは false にできる (サンプラは常に開始)
   enableTimers?: boolean;
   fetchFn?: typeof fetch;
 }
@@ -97,9 +91,7 @@ export function createContext(config: PortalConfig, opts: ContextOptions = {}): 
       aggregator.flush();
       ctx.sse.closeAll();
       ctx.terminals.closeAll();
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { db.close(); } catch { }
     },
     async localSummary(): Promise<Summary> {
@@ -127,9 +119,7 @@ export function createContext(config: PortalConfig, opts: ContextOptions = {}): 
   });
   alerts.onEvent = (ev) => {
     ctx.sse.broadcast("alert", ev);
-    // --------------------------------------------------
-    // Web Push (opt-in 時のみ。購読が無ければ何もしない)
-    // --------------------------------------------------
+    // 📌 Web Push (opt-in 時のみ。購読が無ければ何もしない)
     if (config.features.push) {
       void push.send({
         title: `sabakan (${config.name})`,
@@ -142,9 +132,7 @@ export function createContext(config: PortalConfig, opts: ContextOptions = {}): 
   sampler.start();
 
   if (opts.enableTimers !== false) {
-    // ---------------------------------
-    // 履歴ローテーション: 起動時 + 日次
-    // ---------------------------------
+    // 🚀 履歴ローテーション: 起動時 + 日次
     const rotate = () => {
       try { history.rotate(config.historyRetentionDays); }
       catch (e) { console.error("[portal] history rotation failed:", e); }
@@ -154,10 +142,8 @@ export function createContext(config: PortalConfig, opts: ContextOptions = {}): 
     daily.unref?.();
     timers.push(daily);
 
-    // ------------------------------------------------------------
-    // アラート評価: 1 分周期。peers 取得はこの評価内でのみ行う (checkPeers 時)。
+    // 📌 アラート評価: 1 分周期。peers 取得はこの評価内でのみ行う (checkPeers 時)。
     // 対処の実行は外部の自己監視（任意連携）側であり、ここでは記録・通知・SSE のみ。
-    // ------------------------------------------------------------
     const evaluate = async () => {
       try {
         const snap = sampler.snapshot();

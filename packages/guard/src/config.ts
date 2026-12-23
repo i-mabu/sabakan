@@ -1,10 +1,8 @@
-// ------------------------------------------------------------
-// 設定の読み込みと検証。
+// ⚙️ 設定の読み込みと検証。
 // 優先順位: 環境変数 > guard.toml > 既定値。
 // 秘密情報 (Webhook URL) は TOML に書かれていても無視し、
 // 環境変数または権限付きファイルからのみ受け取る。
 // 環境変数は SABAKAN_GUARD_* が正。旧 GUARD_* も後方互換として読む (新名優先)。
-// ------------------------------------------------------------
 import { existsSync, readFileSync, statSync} from "node:fs";
 import { hostname} from "node:os";
 import { dirname, isAbsolute, join, resolve} from "node:path";
@@ -12,9 +10,7 @@ import type { CheckConfig, CheckType, GuardConfig} from "./types.ts";
 
 export class ConfigError extends Error {}
 
-// ------------------------------------------------------------
-// 旧環境変数名 (GUARD_*) を新名 (SABAKAN_GUARD_*) へ寄せる。新名優先。
-// ------------------------------------------------------------
+// ⚙️ 旧環境変数名 (GUARD_*) を新名 (SABAKAN_GUARD_*) へ寄せる。新名優先。
 export function normalizeGuardEnv(
 env: Record<string, string | undefined>,
 ): Record<string, string | undefined> {
@@ -156,9 +152,7 @@ if (raw.expectActive!== undefined) c.expectActive = asBool(raw.expectActive, `${
 if (raw.checkLastResult!== undefined) c.checkLastResult = asBool(raw.checkLastResult, `${path}.checkLastResult`);
 if (raw.overdueGraceSec!== undefined) c.overdueGraceSec = asNum(raw.overdueGraceSec, `${path}.overdueGraceSec`);
 
-// ------------------
-// 種別ごとの必須項目
-// ------------------
+// 📌 種別ごとの必須項目
 const need = (cond: boolean, msg: string) => {
 if (!cond) throw new ConfigError(`${path} (${id}): ${msg}`);
 };
@@ -226,9 +220,7 @@ need(!!c.action.target, "action.target が必要です");
 }
 if (kind === "command") need(!!c.action.command?.length, "action.command が必要です");
 } else if (type === "process" || type === "connection") {
-// ------------------------------------------------------------
-// 既定の対処: 対象プロセスの再起動 (実行可否は actions.enabled で制御)
-// ------------------------------------------------------------
+// 🚀 既定の対処: 対象プロセスの再起動 (実行可否は actions.enabled で制御)
 c.action = { kind: "restart", manager: c.manager, target: c.target};
 } else if (type === "log-file") {
 c.action = { kind: "truncate", keepBytes: 0};
@@ -368,9 +360,7 @@ warnings.push("ステータスボードは discord 通知でのみ有効です (
 return cfg;
 }
 
-// ------------------------------------------------------------
-// 権限付きファイルから Webhook URL を読む。権限が緩い場合は警告する。
-// ------------------------------------------------------------
+// 🔐 権限付きファイルから Webhook URL を読む。権限が緩い場合は警告する。
 export function readSecretFile(path: string, warnings: string[]): string | undefined {
 if (!existsSync(path)) {
 warnings.push(`Webhook URL ファイルが見つかりません: ${path}`);

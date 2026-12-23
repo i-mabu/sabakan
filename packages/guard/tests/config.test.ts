@@ -83,10 +83,8 @@ describe("パーサ", () => {
   });
 
   test("ss 出力 (State 列なし形式) から pid ごとのポートを取る", () => {
-    // ------------------------------------------------------
-    // `ss -tnp state established` の実機形式: State 列が無く
+    // 🔄 `ss -tnp state established` の実機形式: State 列が無く
     // ヘッダも Recv-Q から始まる
-    // ------------------------------------------------------
     const out = [
       "Recv-Q Send-Q Local Address:Port Peer Address:Port Process",
       '0 0 192.0.2.1:51000 198.51.100.1:443 users:(("bun",pid=1234,fd=10))',

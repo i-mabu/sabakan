@@ -1,12 +1,10 @@
-// ------------------------------------------------------------
-// 設定の読み込みと検証。
+// ⚙️ 設定の読み込みと検証。
 // 優先順位: 環境変数 > portal.toml (SABAKAN_PORTAL_CONFIG または ./portal.toml) > 既定値。
 // 環境変数は SABAKAN_PORTAL_* が正。旧 PORTAL_* も後方互換として読む
 // (新名が設定されていれば新名を優先する)。
 // 検証方針: 起動に必須の項目 (port/bind/peers/deployTargets 等) の不正は起動時エラーで
 // 明示して終了する。links のような任意表示項目の軽微な不正は WARN + 無視で起動を続ける
 // (リンク集の typo でポータル全体が落ちる方が運用上悪いため)。
-// ------------------------------------------------------------
 import { existsSync, readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { isAbsolute, resolve } from "node:path";
@@ -16,114 +14,72 @@ export const VERSION = "2.1.0";
 
 export interface DeployTargetConfig {
   name: string; dir: string; protect: string[];
-  // ------------------------------------------------------------
-  // 反映後ヘルスチェック (任意)。URL は 2xx、コマンドは終了コード 0 で成功。
-  // ------------------------------------------------------------
+  // 🤖 反映後ヘルスチェック (任意)。URL は 2xx、コマンドは終了コード 0 で成功。
   healthUrl?: string; healthCmd?: string;
   healthTimeoutMs: number; healthRetries: number;
-  // ------------------------------------------------------------
-  // ヘルスチェック失敗時に反映前バックアップへ自動復元するか (既定 true)。
-  // ------------------------------------------------------------
+  // ⚠️ ヘルスチェック失敗時に反映前バックアップへ自動復元するか (既定 true)。
   autoRollback: boolean;
 }
-// ------------------------------------------------------------
-// 自己アップデート対象コンポーネント (portal 本体 / 外部監視エージェント等)。
-// ------------------------------------------------------------
+// 🩺 自己アップデート対象コンポーネント (portal 本体 / 外部監視エージェント等)。
 export interface UpdateComponentConfig {
   name: string;
-  // ------------------------------------------
-  // 取得元 (https 必須、loopback のみ http 可)
-  // ------------------------------------------
+  // 🌐 取得元 (https 必須、loopback のみ http 可)
   url: string;
-  // -------------------------------------------------
-  // 期待する SHA-256 (小文字 hex 64 桁)。不一致は拒否
-  // -------------------------------------------------
+  // 📌 期待する SHA-256 (小文字 hex 64 桁)。不一致は拒否
   sha256: string;
-  // ------------------------
-  // 配置先バイナリの絶対パス
-  // ------------------------
+  // 📁 配置先バイナリの絶対パス
   installPath: string;
-  // -----------------------------
-  // 表示用バージョン文字列 (任意)
-  // -----------------------------
+  // 🎨 表示用バージョン文字列 (任意)
   version?: string;
-  // -----------------------------------------------
-  // 切替後の再起動コマンド (任意、設定宣言者の責任)
-  // -----------------------------------------------
+  // ⚙️ 切替後の再起動コマンド (任意、設定宣言者の責任)
   restartCmd?: string;
-  // -----------------------------------------------------------
-  // 切替前検証コマンド。"{path}" が新バイナリのパスに置換される
-  // -----------------------------------------------------------
+  // 🧪 切替前検証コマンド。"{path}" が新バイナリのパスに置換される
   verifyCmd?: string;
   healthUrl?: string; healthCmd?: string; healthTimeoutMs: number;
 }
-// ------------------------------------------------------------
-// 外部自己監視 (guard) のチェック宣言 ([guardChecks])。状態連携の [guard] とは別。
+// 🩺 外部自己監視 (guard) のチェック宣言 ([guardChecks])。状態連携の [guard] とは別。
 // portal 自体は対処を実行せず、設定 GUI の編集対象として保持する。
-// ------------------------------------------------------------
 export interface GuardChecksConfig {
   enabled: boolean;
   intervalMin: number;
-  // ------------------
-  // 監視対象サービス名
-  // ------------------
+  // 🩺 監視対象サービス名
   services: string[];
-  // -----------------------------------------
-  // 失敗サービスを自動再起動するか (危険設定)
-  // -----------------------------------------
+  // ⚙️ 失敗サービスを自動再起動するか (危険設定)
   restartFailed: boolean;
-  // -------------------------------
-  // ログ切り捨てしきい値 (0 = 無効)
-  // -------------------------------
+  // 📝 ログ切り捨てしきい値 (0 = 無効)
   logTruncateMb: number;
 }
 export interface AlertConfig {
   cpuPct: number; memPct: number; diskPct: number; cooldownMin: number; checkPeers: boolean;
 }
-// ------------------------------------------------------------
-// 危険機能の opt-in フラグ。全て既定 false で、明示的に有効化した場合のみ使える。
-// ------------------------------------------------------------
+// ⚠️ 危険機能の opt-in フラグ。全て既定 false で、明示的に有効化した場合のみ使える。
 export interface FeatureConfig {
   terminal: boolean;
   fileWrite: boolean;
   serviceActions: boolean;
   reboot: boolean;
-  // ---------------------------------------------------------
-  // バックアップからのワンクリック復元 (上書き・削除を伴う)。
-  // ---------------------------------------------------------
+  // 💾 バックアップからのワンクリック復元 (上書き・削除を伴う)。
   deployRestore: boolean;
-  // --------------------------------------
-  // 設定 GUI からの portal.toml 書き込み。
-  // --------------------------------------
+  // ⚙️ 設定 GUI からの portal.toml 書き込み。
   configEdit: boolean;
-  // ------------------------------
-  // 全台一括操作 (ピア API 経由)。
-  // ------------------------------
+  // 🌐 全台一括操作 (ピア API 経由)。
   bulkActions: boolean;
-  // ------------------------------------------------
-  // 自己アップデート (宣言済み URL + SHA-256 のみ)。
-  // ------------------------------------------------
+  // 📌 自己アップデート (宣言済み URL + SHA-256 のみ)。
   selfUpdate: boolean;
-  // -------------------------
-  // Web Push 購読の受け付け。
-  // -------------------------
+  // 📌 Web Push 購読の受け付け。
   push: boolean;
 }
-// ------------------------------------------------------------
-// 自己監視 (guard) 状態連携。stateDir 未設定なら無効 (UI 非表示) が既定。
+// ⚙️ 自己監視 (guard) 状態連携。stateDir 未設定なら無効 (UI 非表示) が既定。
 // guard の dry-run は状態ファイルへ何も書かないため、dry-run 中は
 // dryRun=true の宣言か、dry-run 出力を別ディレクトリへ出す運用での
 // dryRunStateDir 指定で「dry-run/未取得」を正しく表示する。
-// ------------------------------------------------------------
 export interface GuardConfig {
   stateDir: string | null;
   dryRunStateDir: string | null;
   dryRun: boolean;
   staleAfterSec: number;
 }
-// ------------------------------------------------------------
-// ディスク内訳の走査設定。paths が走査許可範囲 (既定は root のみ)。
-// ------------------------------------------------------------
+// ⚙️ ディスク内訳の走査設定。paths が走査許可範囲 (既定は root のみ)。
 export interface DiskConfig {
   paths: string[];
   cacheTtlSec: number;
@@ -132,9 +88,7 @@ export interface DiskConfig {
 export interface PortalConfig {
   name: string;
   port: number;
-  // ----------------------
-  // "auto" | IP | ホスト名
-  // ----------------------
+  // 📌 "auto" | IP | ホスト名
   bind: string;
   root: string;
   services: string[];
@@ -147,9 +101,7 @@ export interface PortalConfig {
   allowedUsers: string[];
   allowedHosts: string[];
   rebootCmd: string;
-  // --------------------------------------------------
-  // 秘密のため環境変数 SABAKAN_PORTAL_WEBHOOK_URL のみ
-  // --------------------------------------------------
+  // 🔐 秘密のため環境変数 SABAKAN_PORTAL_WEBHOOK_URL のみ
   webhookUrl: string | null;
   alerts: AlertConfig;
   features: FeatureConfig;
@@ -157,29 +109,21 @@ export interface PortalConfig {
   disk: DiskConfig;
   guardChecks: GuardChecksConfig;
   updateComponents: UpdateComponentConfig[];
-  // ------------------------------------------------------------
-  // 更新アーティファクト配布ディレクトリ (任意)。設定すると配下のファイルを
+  // ⚙️ 更新アーティファクト配布ディレクトリ (任意)。設定すると配下のファイルを
   // /updates/<filename> で読み取り専用配信する。未設定 (null) が既定で無効。
   // 自己アップデートの取得元をプライベートネットワーク内で完結させる用途。
-  // ------------------------------------------------------------
   updateArtifactsDir: string | null;
-  // ------------------------------------------------------------
-  // VAPID subject (mailto: または https:)。秘密鍵は環境変数か権限付きファイルのみ。
-  // ------------------------------------------------------------
+  // 🔐 VAPID subject (mailto: または https:)。秘密鍵は環境変数か権限付きファイルのみ。
   pushSubject: string;
-  // ------------------------------------------------------------
-  // 環境変数で上書きされている項目名 (設定 GUI で「ファイル編集が効かない」旨を示す)。
-  // ------------------------------------------------------------
+  // ⚙️ 環境変数で上書きされている項目名 (設定 GUI で「ファイル編集が効かない」旨を示す)。
   envOverrides: string[];
   configPath: string | null;
 }
 
 export class ConfigError extends Error {}
 
-// ------------------------------------------------------------
-// 旧環境変数名 (PORTAL_*) を新名 (SABAKAN_PORTAL_*) へ寄せる。
+// ⚙️ 旧環境変数名 (PORTAL_*) を新名 (SABAKAN_PORTAL_*) へ寄せる。
 // 新名が既にあれば新名を優先し、旧名は無視する。
-// ------------------------------------------------------------
 export function normalizePortalEnv(
   env: Record<string, string | undefined>,
 ): Record<string, string | undefined> {
@@ -194,9 +138,7 @@ export function normalizePortalEnv(
 }
 
 
-// -------------------------------------------------------
-// peers の既定は空 (単一台運用)。複数台は設定で明示する。
-// -------------------------------------------------------
+// ⚙️ peers の既定は空 (単一台運用)。複数台は設定で明示する。
 
 export const DEFAULT_PROTECT = [".env", "venv", ".git", "__pycache__"];
 
@@ -226,9 +168,7 @@ function absPath(p: string, cwd: string): string {
 }
 const splitCsv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
-// ------------------------------------------------------------
-// SABAKAN_PORTAL_PEERS の "名前=host[,名前=host:port]" 形式を解析する。
-// ------------------------------------------------------------
+// 📌 SABAKAN_PORTAL_PEERS の "名前=host[,名前=host:port]" 形式を解析する。
 export function parsePeersEnv(raw: string): PeerConfig[] {
   const peers: PeerConfig[] = [];
   for (const part of splitCsv(raw)) {
@@ -245,9 +185,7 @@ export function parsePeersEnv(raw: string): PeerConfig[] {
   return peers;
 }
 
-// ------------------------------------------------------------
-// SABAKAN_PORTAL_DEPLOY_TARGETS の現行書式 "名前=dir::保護::保護[,名前=dir...]" を解析する。
-// ------------------------------------------------------------
+// 📌 SABAKAN_PORTAL_DEPLOY_TARGETS の現行書式 "名前=dir::保護::保護[,名前=dir...]" を解析する。
 export function parseDeployTargetsEnv(raw: string, cwd: string): DeployTargetConfig[] {
   const targets: DeployTargetConfig[] = [];
   for (const part of splitCsv(raw)) {
@@ -297,9 +235,7 @@ function parseDeployTargetsToml(v: unknown, cwd: string): DeployTargetConfig[] {
 }
 
 function parseLinks(v: unknown): LinkItem[] {
-  // ---------------------------------------------------------
-  // links は任意項目: 不正な要素は WARN + 無視 (起動は続ける)
-  // ---------------------------------------------------------
+  // 🚀 links は任意項目: 不正な要素は WARN + 無視 (起動は続ける)
   if (v === undefined) return [];
   if (!Array.isArray(v)) { console.warn("[portal] WARN: links が配列でないため無視します"); return []; }
   const links: LinkItem[] = [];
@@ -445,9 +381,7 @@ function parseFeatures(v: unknown): FeatureConfig {
   return f;
 }
 
-// ------------------------------------------------------------
-// 環境変数の真偽値 ("1"/"true" のみ有効、"0"/"false" は無効、それ以外はエラー)。
-// ------------------------------------------------------------
+// ⚙️ 環境変数の真偽値 ("1"/"true" のみ有効、"0"/"false" は無効、それ以外はエラー)。
 function parseEnvFlag(raw: string, key: string): boolean {
   const v = raw.trim().toLowerCase();
   if (v === "1" || v === "true") return true;
@@ -490,9 +424,7 @@ function parseDisk(v: unknown, cwd: string): DiskConfig {
   return d;
 }
 
-// ------------------------------------------------------------
-// TOML オブジェクト + 環境変数から設定を組み立てる (テスト可能な純粋関数)。
-// ------------------------------------------------------------
+// ⚙️ TOML オブジェクト + 環境変数から設定を組み立てる (テスト可能な純粋関数)。
 export function buildConfig(
   toml: Record<string, unknown>,
   env: Record<string, string | undefined>,
@@ -501,9 +433,7 @@ export function buildConfig(
   env = normalizePortalEnv(env);
   const cwd = opts.cwd ?? process.cwd();
 
-  // ----------------------------------------
-  // 秘密情報は TOML に書かれていても無視する
-  // ----------------------------------------
+  // 🔐 秘密情報は TOML に書かれていても無視する
   for (const k of ["webhookUrl", "webhook_url", "webhook"]) {
     if (k in toml) console.warn(`[portal] WARN: TOML の ${k} は無視します (SABAKAN_PORTAL_WEBHOOK_URL 環境変数を使ってください)`);
   }
@@ -511,15 +441,11 @@ export function buildConfig(
   const cfg: PortalConfig = {
     name: hostname().split(".")[0] || "portal",
     port: 8800,
-    // ------------------------------------------------------------
-    // 安全な既定値: ローカルホストのみ。外部 (例: プライベートネットワーク内) へ
+    // 🌐 安全な既定値: ローカルホストのみ。外部 (例: プライベートネットワーク内) へ
     // 開く場合は bind="auto" や具体的な IP を明示的に設定する (opt-in)。
-    // ------------------------------------------------------------
     bind: "127.0.0.1",
-    // ------------------------------------------------------------
-    // ファイル閲覧ルートの既定はホームディレクトリ ($HOME、無ければ cwd)。
+    // 📁 ファイル閲覧ルートの既定はホームディレクトリ ($HOME、無ければ cwd)。
     // "/" 全体を開く場合は root="/" を明示する (起動時に WARN)。
-    // ------------------------------------------------------------
     root: env.HOME?.trim() ? absPath(env.HOME.trim(), cwd) : cwd,
     services: [],
     peers: [],
@@ -544,9 +470,7 @@ export function buildConfig(
     configPath: opts.configPath ?? null,
   };
 
-  // ------------------
-  // TOML
-  // ------------------
+  // 📌 TOML
   if (toml.name !== undefined) cfg.name = asString(toml.name, "name");
   if (toml.port !== undefined) cfg.port = asPort(toml.port, "port");
   if (toml.bind !== undefined) cfg.bind = asString(toml.bind, "bind");
@@ -578,14 +502,10 @@ export function buildConfig(
   }
   if (toml.pushSubject !== undefined) cfg.pushSubject = asString(toml.pushSubject, "pushSubject");
 
-  // ------------------
-  // 環境変数上書き
-  // ------------------
+  // ⚙️ 環境変数上書き
   if (env.SABAKAN_PORTAL_NAME) cfg.name = env.SABAKAN_PORTAL_NAME.trim();
   if (env.SABAKAN_PORTAL_PORT) cfg.port = asPort(env.SABAKAN_PORTAL_PORT, "SABAKAN_PORTAL_PORT");
-  // ---------------------------
-  // 旧 SABAKAN_PORTAL_HOST も可
-  // ---------------------------
+  // 📌 旧 SABAKAN_PORTAL_HOST も可
   const bindEnv = env.SABAKAN_PORTAL_BIND ?? env.SABAKAN_PORTAL_HOST;
   if (bindEnv) cfg.bind = bindEnv.trim();
   if (env.SABAKAN_PORTAL_ROOT) cfg.root = absPath(env.SABAKAN_PORTAL_ROOT, cwd);
@@ -606,9 +526,7 @@ export function buildConfig(
   if (env.SABAKAN_PORTAL_GUARD_DRY_RUN_STATE_DIR) cfg.guard.dryRunStateDir = absPath(env.SABAKAN_PORTAL_GUARD_DRY_RUN_STATE_DIR, cwd);
   if (env.SABAKAN_PORTAL_GUARD_DRY_RUN !== undefined) cfg.guard.dryRun = parseEnvFlag(env.SABAKAN_PORTAL_GUARD_DRY_RUN, "SABAKAN_PORTAL_GUARD_DRY_RUN");
   if (env.SABAKAN_PORTAL_DISK_PATHS !== undefined) cfg.disk.paths = splitCsv(env.SABAKAN_PORTAL_DISK_PATHS).map((x) => absPath(x, cwd));
-  // --------------------------------------------
-  // 危険機能の opt-in (環境変数が TOML より優先)
-  // --------------------------------------------
+  // ⚙️ 危険機能の opt-in (環境変数が TOML より優先)
   const featureEnv: [keyof FeatureConfig, string][] = [
     ["terminal", "SABAKAN_PORTAL_ENABLE_TERMINAL"],
     ["fileWrite", "SABAKAN_PORTAL_ENABLE_FILE_WRITE"],
@@ -631,9 +549,7 @@ export function buildConfig(
     cfg.updateArtifactsDir = absPath(env.SABAKAN_PORTAL_UPDATE_ARTIFACTS_DIR, cwd);
     cfg.envOverrides.push("updateArtifactsDir");
   }
-  // -------------------------------------------------
-  // 設定 GUI 用: 環境変数が優先している項目を記録する
-  // -------------------------------------------------
+  // ⚙️ 設定 GUI 用: 環境変数が優先している項目を記録する
   if (env.SABAKAN_PORTAL_SERVICES !== undefined) cfg.envOverrides.push("services");
   if (env.SABAKAN_PORTAL_NAME) cfg.envOverrides.push("name");
   if (env.SABAKAN_PORTAL_PORT) cfg.envOverrides.push("port");
@@ -644,9 +560,7 @@ export function buildConfig(
   if (env.SABAKAN_PORTAL_HISTORY_RETENTION_DAYS) cfg.envOverrides.push("historyRetentionDays");
 
   if (cfg.disk.paths.length === 0) cfg.disk.paths = [cfg.root];
-  // ------------------
-  // 最終検証
-  // ------------------
+  // 🧪 最終検証
   if (!cfg.name) fail("設定 name が空です");
   if (!/^[A-Za-z0-9._:\[\]-]+$/.test(cfg.bind)) fail(`設定 bind が不正です: ${cfg.bind}`);
   const peerNames = new Set<string>();
@@ -676,9 +590,7 @@ export function buildConfig(
   return cfg;
 }
 
-// ------------------------------------------------------------
-// SABAKAN_PORTAL_CONFIG → ./portal.toml → 既定値 の順で設定を読む。
-// ------------------------------------------------------------
+// ⚙️ SABAKAN_PORTAL_CONFIG → ./portal.toml → 既定値 の順で設定を読む。
 export function loadConfig(
   env: Record<string, string | undefined> = process.env,
   cwd: string = process.cwd(),

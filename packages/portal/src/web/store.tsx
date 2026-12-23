@@ -31,7 +31,7 @@ export interface ConfirmOptions {
   body?: ReactNode;
   confirmLabel?: string;
   danger?: boolean;
-  /** 指定すると、この文字列をタイプしないと実行できない */
+  /** 💡 指定すると、この文字列をタイプしないと実行できない */
   typeToConfirm?: string;
 }
 
@@ -68,7 +68,7 @@ function initialTheme(): ThemeChoice {
     const v = localStorage.getItem(THEME_KEY);
     if (v === "dark" || v === "light" || v === "system") return v;
   } catch {
-    /* ignore */
+    /* 💡 ignore */
   }
   return "system";
 }
@@ -111,7 +111,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(THEME_KEY, t);
     } catch {
-      /* ignore */
+      /* 💡 ignore */
     }
   }, []);
 
@@ -155,7 +155,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     setLastUpdated(Date.now());
   }, []);
 
-  // 初回 REST 取得
+  // 💡 初回 REST 取得
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -184,7 +184,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // SSE（タブ非表示時は閉じ、表示で再開。切断時は自動再接続）
+  // 🌐 SSE（タブ非表示時は閉じ、表示で再開。切断時は自動再接続）
   useEffect(() => {
     let es: EventSource | null = null;
     let retryTimer: number | undefined;
@@ -245,7 +245,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       });
       es.onerror = () => {
         setSse("disconnected");
-        // EventSource は通常自動再接続する。CLOSED になった場合のみ自前で張り直す
+        // 🌐 EventSource は通常自動再接続する。CLOSED になった場合のみ自前で張り直す
         if (es && es.readyState === EventSource.CLOSED && !disposed) {
           es.close();
           es = null;
@@ -259,7 +259,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === "visible") {
         if (!es) {
           connect();
-          // 非表示中の取りこぼしを REST で補う
+          // 🎨 非表示中の取りこぼしを REST で補う
           void refreshStatus().catch(() => undefined);
           void refreshPeers().catch(() => undefined);
         }

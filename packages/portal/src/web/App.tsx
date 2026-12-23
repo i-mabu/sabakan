@@ -84,13 +84,13 @@ export default function App() {
   useEffect(() => {
     const nav = NAV.find((n) => n.path === route.page);
     document.title = `${nav?.label ?? "ホーム"} - ${meta?.hostName ?? "sabakan"}`;
-    // モバイルの下部ナビは横スクロール式のため、現在ページが見える位置へ寄せる
+    // 🚃 モバイルの下部ナビは横スクロール式のため、現在ページが見える位置へ寄せる
     document
       .querySelector('.main-nav a[aria-current="page"]')
       ?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [route.page, meta?.hostName]);
 
-  // Ctrl+K / Cmd+K
+  // 💡 Ctrl+K / Cmd+K
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -114,7 +114,7 @@ export default function App() {
 
   const closePalette = useCallback(() => setPaletteOpen(false), []);
 
-  // 危険機能は opt-in: meta で有効と分かるまでナビ/操作を出さない
+  // ⚠️ 危険機能は opt-in: meta で有効と分かるまでナビ/操作を出さない
   const terminalEnabled = meta?.features.terminal ?? false;
   const serviceActionsEnabled = meta?.features.serviceActions ?? false;
   const visibleNav = useMemo(

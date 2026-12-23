@@ -1,11 +1,9 @@
-// ------------------------------------------------------------
-// 設定 GUI: portal.toml の安全な読み書き。
+// ⚙️ 設定 GUI: portal.toml の安全な読み書き。
 // - 編集対象は許可リスト項目のみ (監視サービス / アラート閾値 / guard チェック /
 // features / 履歴保持日数)。未知キー・秘密キーは拒否する。
 // - 秘密 (Webhook URL 等) は表示も保存もしない。既存ファイルに混入していれば保存時に除去する。
 // - 保存は検証 (buildConfig で全体再検証) → バックアップ → 一時ファイル → rename の原子的置換。
 // - コメントは保持されない (保存前にバックアップを作る旨を UI に明示する)。
-// ------------------------------------------------------------
 import {
   chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync,
   statSync, writeFileSync,
@@ -23,9 +21,7 @@ const FEATURE_KEYS: (keyof FeatureConfig)[] = [
   "deployRestore", "configEdit", "bulkActions", "selfUpdate", "push",
 ];
 
-// --------------------------------------------
-// TOML シリアライザ (設定ファイルで使う型のみ)
-// --------------------------------------------
+// ⚙️ TOML シリアライザ (設定ファイルで使う型のみ)
 
 function tomlValue(v: unknown): string {
   if (typeof v === "string") return JSON.stringify(v);
@@ -44,9 +40,7 @@ const isTableArray = (v: unknown): v is Record<string, unknown>[] =>
   Array.isArray(v) && v.length > 0 && v.every(isTable);
 const bareKey = (k: string) => (/^[A-Za-z0-9_-]+$/.test(k) ? k : JSON.stringify(k));
 
-// ------------------------------------------------------------
-// TOML オブジェクトを文字列化する (スカラー → テーブル → テーブル配列の順)。
-// ------------------------------------------------------------
+// 🗄️ TOML オブジェクトを文字列化する (スカラー → テーブル → テーブル配列の順)。
 export function serializeToml(obj: Record<string, unknown>): string {
   const lines: string[] = [
     "# sabakan (sabakan-portal) 設定 (設定 GUI で保存。コメントは保持されません)",
@@ -72,9 +66,7 @@ export function serializeToml(obj: Record<string, unknown>): string {
           lines.push(`${bareKey(ik)} = ${tomlValue(iv)}`);
         }
         lines.push("");
-        // -----------------------------------------------------
-        // ネストしたテーブル (現行設定では未使用だが落とさない)
-        // -----------------------------------------------------
+        // ⚙️ ネストしたテーブル (現行設定では未使用だが落とさない)
         for (const [ik, iv] of Object.entries(item)) {
           if (isTable(iv)) writeTable(iv, [...path, k, ik]);
         }
@@ -97,9 +89,7 @@ function stripSecrets(obj: Record<string, unknown>): string[] {
   return removed;
 }
 
-// ------------------
-// 設定 GUI サービス
-// ------------------
+// ⚙️ 設定 GUI サービス
 
 export interface SettingsPatch {
   services?: string[];
@@ -107,9 +97,7 @@ export interface SettingsPatch {
   guardChecks?: Partial<SettingsView["guardChecks"]>;
   features?: Partial<FeatureConfig>;
   historyRetentionDays?: number;
-  // ------------------------------------------------------------
-  // 危険設定の変更を含む場合に必須 (UI の確認モーダル通過を示す)。
-  // ------------------------------------------------------------
+  // ⚙️ 危険設定の変更を含む場合に必須 (UI の確認モーダル通過を示す)。
   confirm?: boolean;
 }
 
@@ -140,12 +128,10 @@ export class SettingsService {
     };
   }
 
-  // ------------------------------------------------------------
-  // パッチを検証して portal.toml へ原子的に保存する。
+  // 🧪 パッチを検証して portal.toml へ原子的に保存する。
   // services / alerts は実行中設定へ即時反映し、features / guardChecks /
   // historyRetentionDays は再起動が必要な項目として返す
   // (features の即時有効化は安全側に倒して行わない)。
-  // ------------------------------------------------------------
   save(patch: SettingsPatch & Record<string, unknown>): SettingsSaveResponse {
     const c = this.config;
     if (!c.configPath) {
@@ -158,9 +144,7 @@ export class SettingsService {
       ["enabled", "intervalMin", "services", "restartFailed", "logTruncateMb"], "guardChecks");
     if (patch.features) assertNoUnknown(patch.features as Record<string, unknown>, FEATURE_KEYS, "features");
 
-    // ------------------------------------------------------------
-    // 危険設定の変更は確認必須: features の有効化、guard の自動再起動有効化
-    // ------------------------------------------------------------
+    // ⚙️ 危険設定の変更は確認必須: features の有効化、guard の自動再起動有効化
     const dangerous: string[] = [];
     if (patch.features) {
       for (const k of FEATURE_KEYS) {
@@ -174,9 +158,7 @@ export class SettingsService {
       throw new HttpError(400, `危険設定の変更には確認が必要です: ${dangerous.join(", ")}`);
     }
 
-    // ------------------------------------------------------------
-    // 既存 TOML を読み、編集対象だけを差し替える (他項目は保持、秘密は除去)
-    // ------------------------------------------------------------
+    // 🔐 既存 TOML を読み、編集対象だけを差し替える (他項目は保持、秘密は除去)
     let toml: Record<string, unknown> = {};
     if (existsSync(c.configPath)) {
       try {
@@ -209,9 +191,7 @@ export class SettingsService {
       throw new HttpError(400, "変更項目がありません");
     }
 
-    // ---------------------------------------------
-    // 全体を再検証する (不正ならファイルに触れない)
-    // ---------------------------------------------
+    // 🧪 全体を再検証する (不正ならファイルに触れない)
     let validated: PortalConfig;
     try {
       validated = buildConfig(toml, {}, { cwd: dirname(c.configPath), configPath: c.configPath });
@@ -219,13 +199,9 @@ export class SettingsService {
       if (e instanceof ConfigError) throw new HttpError(400, `設定の検証に失敗しました: ${e.message}`);
       throw e;
     }
-    // ------------------------------------------------------------
-    // 型の混入チェック (文字列配列でない services 等は buildConfig が弾く)
-    // ------------------------------------------------------------
+    // ⚙️ 型の混入チェック (文字列配列でない services 等は buildConfig が弾く)
 
-    // ------------------------------------------------------------
-    // バックアップ → 一時ファイル → rename (原子的)。権限は既存ファイルに合わせる
-    // ------------------------------------------------------------
+    // 🔐 バックアップ → 一時ファイル → rename (原子的)。権限は既存ファイルに合わせる
     const dir = dirname(c.configPath);
     mkdirSync(dir, { recursive: true });
     let backup: string | null = null;
@@ -235,22 +211,16 @@ export class SettingsService {
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       backup = `${basename(c.configPath)}.bak-${stamp}`;
       copyFileSync(c.configPath, join(dir, backup));
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { chmodSync(join(dir, backup), mode); } catch { }
     }
     const tmp = join(dir, `.${basename(c.configPath)}.tmp-${process.pid}-${Date.now()}`);
     writeFileSync(tmp, serializeToml(toml), { mode });
-    // ------------------
-    // ignore
-    // ------------------
+    // 📌 ignore
     try { chmodSync(tmp, mode); } catch { }
     renameSync(tmp, c.configPath);
 
-    // ------------------------------------------------------------
-    // 即時反映できる項目だけ実行中設定へ反映する (環境変数上書き中は除く)
-    // ------------------------------------------------------------
+    // ⚙️ 即時反映できる項目だけ実行中設定へ反映する (環境変数上書き中は除く)
     const appliedLive: string[] = [];
     const restartRequired: string[] = [];
     if (patch.services !== undefined && !c.envOverrides.includes("services")) {

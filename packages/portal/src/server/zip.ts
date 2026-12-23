@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// ZIP の自前パース (中央ディレクトリ読取、store/deflate 展開)。
+// 📁 ZIP の自前パース (中央ディレクトリ読取、store/deflate 展開)。
 // zip64 は未対応として明示エラーにする。検査仕様は現行 portal_deploy.py を移植。
-// ------------------------------------------------------------
 import { inflateRawSync } from "node:zlib";
 import { HttpError } from "./errors";
 
@@ -9,13 +7,9 @@ export const DEPLOY_MAX_EXTRACT = 500 * 1024 * 1024;
 export const DEPLOY_MAX_FILES = 10000;
 
 export interface ZipEntry {
-  // -------------------------------
-  // 正規化済み相対パス ("/" 区切り)
-  // -------------------------------
+  // 📁 正規化済み相対パス ("/" 区切り)
   name: string;
-  // ------------------
-  // 展開後サイズ
-  // ------------------
+  // 📌 展開後サイズ
   size: number;
   compressedSize: number;
   method: number;
@@ -33,9 +27,7 @@ export class ZipArchive {
 
   private parseCentralDirectory(): void {
     const buf = this.buf;
-    // ----------------------------------------------
-    // EOCD (End of Central Directory) を末尾から探す
-    // ----------------------------------------------
+    // 📌 EOCD (End of Central Directory) を末尾から探す
     let eocd = -1;
     const minPos = Math.max(0, buf.length - (65536 + 22));
     for (let i = buf.length - 22; i >= minPos; i--) {
@@ -114,9 +106,7 @@ export class ZipArchive {
   }
 }
 
-// ------------------------------------------------------------
-// 保護判定: 先頭要素が protect に含まれる、または .env 系は任意階層で保護。
-// ------------------------------------------------------------
+// 📌 保護判定: 先頭要素が protect に含まれる、または .env 系は任意階層で保護。
 export function isProtected(rel: string, protect: Iterable<string>): boolean {
   const set = protect instanceof Set ? protect : new Set(protect);
   const parts = rel.split("/");
@@ -128,10 +118,8 @@ export function isProtected(rel: string, protect: Iterable<string>): boolean {
 export interface InspectedFile { path: string; size: number; protected: boolean }
 export interface InspectResult { root: string; files: InspectedFile[]; total: number }
 
-// ------------------------------------------------------------
-// ZIP を検査し、コードルート (main.py のある場所: 直下か 1 階層下) と
+// 🧭 ZIP を検査し、コードルート (main.py のある場所: 直下か 1 階層下) と
 // ファイル一覧 (保護判定付き) を返す。../・絶対パス・symlink は拒否。
-// ------------------------------------------------------------
 export function inspectZip(zip: ZipArchive, protect: Iterable<string>): InspectResult {
   const protectSet = new Set(protect);
   const entries: { name: string; size: number }[] = [];

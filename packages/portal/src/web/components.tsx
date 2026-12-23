@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errMsg } from "./api";
 import { fmtTime } from "./format";
 
-/** 非同期取得の共通フック */
+/** 🎯 非同期取得の共通フック */
 export function useFetch<T>(fn: () => Promise<T>, deps: unknown[]): {
   data: T | null;
   error: string | null;

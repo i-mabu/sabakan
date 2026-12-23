@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// メトリクス履歴: 1 秒サンプルを 1 分平均に集計して sqlite へ保存する。
-// ------------------------------------------------------------
+// 📁 メトリクス履歴: 1 秒サンプルを 1 分平均に集計して sqlite へ保存する。
 import type { Database } from "bun:sqlite";
 import type { HistoryPoint, HistoryResponse } from "../shared/types";
 import type { MetricSample } from "./metrics";
@@ -23,9 +21,7 @@ export class HistoryStore {
     ).run(p.ts, p.cpu, p.mem, p.disk, p.rxRate, p.txRate, p.load1);
   }
 
-  // ------------------------------------------------------------
-  // range 内の点を返す。1h は全点、それ以外は最大約 500 点に間引く (バケット平均)。
-  // ------------------------------------------------------------
+  // 📌 range 内の点を返す。1h は全点、それ以外は最大約 500 点に間引く (バケット平均)。
   query(range: string, now = Date.now()): HistoryResponse {
     const span = HISTORY_RANGES[range];
     if (!span) throw new Error(`不明な range です: ${range}`);
@@ -61,9 +57,7 @@ export class HistoryStore {
   }
 }
 
-// ------------------------------------------------------------
-// 1 秒サンプルを分単位で平均し、分の切り替わりで HistoryStore へ書き込む。
-// ------------------------------------------------------------
+// 📁 1 秒サンプルを分単位で平均し、分の切り替わりで HistoryStore へ書き込む。
 export class MinuteAggregator {
   private bucketStart: number | null = null;
   private acc: Record<string, { sum: number; n: number }> = {};

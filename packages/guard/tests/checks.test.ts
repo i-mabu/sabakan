@@ -26,9 +26,7 @@ describe("新チェックの設定", () => {
     const cert = checkOf({ type: "certificate", host: "example.com" });
     expect(cert.port).toBe(443);
     expect(cert.warnDays).toBe(14);
-    // ------------------
-    // 対処は opt-in のみ
-    // ------------------
+    // 📌 対処は opt-in のみ
     expect(cert.action).toBeUndefined();
 
     const inode = checkOf({ type: "inode" });
@@ -99,9 +97,7 @@ describe("証明書期限チェック", () => {
   });
 
   test("PEM ファイルから期限を取り出す", () => {
-    // --------------------------------------------------------
-    // テスト用自己署名証明書 (公開証明書のみ。期限 2036-12-09)
-    // --------------------------------------------------------
+    // 🔐 テスト用自己署名証明書 (公開証明書のみ。期限 2036-12-09)
     const pem = `-----BEGIN CERTIFICATE-----
 MIIDDTCCAfWgAwIBAgIUPaqEfaxi8ePZslklxu55Tw1fJI0wDQYJKoZIhvcNAQEL
 BQAwFjEUMBIGA1UEAwwLZXhhbXBsZS5jb20wHhcNMjYxMjEyMDQwMjExWhcNMzYx
@@ -151,29 +147,21 @@ describe("待ち受けポートチェック", () => {
     const p = makeFakeProviders();
     p.listening = [22, 443, 8080];
     const base = { id: "ports", type: "listening-port", ports: [22, 443] };
-    // --------------------------------------
-    // 既定では想定外ポート (8080) は無視する
-    // --------------------------------------
+    // 📌 既定では想定外ポート (8080) は無視する
     expect((await evaluateCheck(checkOf(base), p, NOW)).status).toBe("ok");
-    // -----------------------------------------------------------
-    // 想定外検知を有効化すると failing。allowedPorts で許容できる
-    // -----------------------------------------------------------
+    // 📌 想定外検知を有効化すると failing。allowedPorts で許容できる
     const strict = checkOf({ ...base, detectUnexpected: true });
     const r = await evaluateCheck(strict, p, NOW);
     expect(r.status).toBe("failing");
     expect(r.data?.unexpectedPorts).toEqual([8080]);
     const allowed = checkOf({ ...base, detectUnexpected: true, allowedPorts: [8080] });
     expect((await evaluateCheck(allowed, p, NOW)).status).toBe("ok");
-    // --------------------------------
-    // 期待ポートが閉じていれば failing
-    // --------------------------------
+    // 📌 期待ポートが閉じていれば failing
     p.listening = [22];
     const missing = await evaluateCheck(checkOf(base), p, NOW);
     expect(missing.status).toBe("failing");
     expect(missing.data?.missingPorts).toEqual([443]);
-    // ------------------
-    // 取得失敗は unknown
-    // ------------------
+    // ⚠️ 取得失敗は unknown
     p.listeningFails = true;
     expect((await evaluateCheck(checkOf(base), p, NOW)).status).toBe("unknown");
   });
@@ -194,9 +182,7 @@ describe("待ち受けポートチェック", () => {
     expect(list[0].process).toBe("sshd");
     expect(list[1].address).toBe("[::]");
 
-    // ------------------
-    // State 列なし形式
-    // ------------------
+    // 🔄 State 列なし形式
     const noState = [
       "Recv-Q Send-Q Local Address:Port Peer Address:Port Process",
       '0 4096 127.0.0.1:8800 0.0.0.0:* users:(("bun",pid=200,fd=11))',
@@ -216,33 +202,23 @@ describe("systemd タイマーチェック", () => {
     expect(timers[0].nextElapseAt).toBe(new Date(1_700_003_600_000).toISOString());
     expect(timers[0].lastResult).toBe("success");
 
-    // ------------------------------
-    // 起動先サービスの最終結果が失敗
-    // ------------------------------
+    // ⚠️ 起動先サービスの最終結果が失敗
     p.timers = [{ ...p.timers[0], lastResult: "exit-code", lastExecStatus: 1 }];
     r = await evaluateCheck(specified, p, NOW);
     expect(r.status).toBe("failing");
     expect(r.data?.failedUnits).toEqual(["example.timer"]);
-    // --------------------------------
-    // checkLastResult=false なら見ない
-    // --------------------------------
+    // 📌 checkLastResult=false なら見ない
     const ignore = checkOf({ id: "timers", type: "systemd-timer", units: ["example.timer"], checkLastResult: false });
     expect((await evaluateCheck(ignore, p, NOW)).status).toBe("ok");
 
-    // -----------------------
-    // 指定タイマーが inactive
-    // -----------------------
+    // 🕐 指定タイマーが inactive
     p.timers = [{ ...p.timers[0], lastResult: "success", activeState: "inactive", subState: "dead" }];
     expect((await evaluateCheck(specified, p, NOW)).status).toBe("failing");
-    // ------------------------------------------------------------
-    // 全件モードでは inactive は既定で許容する (意図的に止めたタイマーが多いため)
-    // ------------------------------------------------------------
+    // 🕐 全件モードでは inactive は既定で許容する (意図的に止めたタイマーが多いため)
     const all = checkOf({ id: "timers", type: "systemd-timer" });
     expect((await evaluateCheck(all, p, NOW)).status).toBe("ok");
 
-    // ----------------------
-    // 存在しない指定タイマー
-    // ----------------------
+    // 🕐 存在しない指定タイマー
     const missing = checkOf({ id: "timers", type: "systemd-timer", units: ["nope.timer"] });
     expect((await evaluateCheck(missing, p, NOW)).status).toBe("failing");
 
@@ -307,9 +283,7 @@ describe("新チェックへの既存機構の適用と状態形式", () => {
     s.advance(60_000);
     await s.run();
     const posts = s.fakeFetch.calls.filter((c) => c.method === "POST" && !c.url.includes("wait=true"));
-    // ----------------------------
-    // クールダウン中は再通知しない
-    // ----------------------------
+    // 📨 クールダウン中は再通知しない
     expect(posts.length).toBe(1);
 
     const state = s.state();
@@ -318,27 +292,21 @@ describe("新チェックへの既存機構の適用と状態形式", () => {
     expect(state.actionsEnabled).toBe(false);
     expect(state.lastRunSummary).toMatchObject({ dryRun: false, total: 2, failing: 1, ok: 1 });
     expect(state.checks?.cert.status).toBe("failing");
-    // -----------------------------
-    // 2回目実行時点 (60秒経過) の値
-    // -----------------------------
+    // 📌 2回目実行時点 (60秒経過) の値
     expect(state.checks?.cert.data?.daysRemaining).toBe(2);
     const timers = state.checks?.timers.data?.timers as Record<string, unknown>[];
     expect(timers[0].nextElapseAt).toBeTruthy();
     expect(state.incidents.cert.lastStatus).toBe("failing");
     expect(state.incidents.cert.lastCheckedAt).toBe(NOW + 60_000);
 
-    // ---------------------------------------
-    // events.jsonl の incident に観測値が載る
-    // ---------------------------------------
+    // 🏗️ events.jsonl の incident に観測値が載る
     const events = readFileSync(join(s.dir, "events.jsonl"), "utf8")
       .trim().split("\n").map((l) => JSON.parse(l));
     const incident = events.find((e) => e.kind === "incident");
     expect(incident.data.daysRemaining).toBe(3);
     expect(events.some((e) => e.kind === "run" && e.data.total === 2)).toBe(true);
 
-    // ------------------
-    // 復旧通知
-    // ------------------
+    // 📨 復旧通知
     s.providers.certNotAfter = NOW + 90 * DAY;
     s.advance(60_000);
     await s.run();
@@ -359,9 +327,7 @@ describe("新チェックへの既存機構の適用と状態形式", () => {
     s.providers.restartFails = true;
     await s.run();
     expect(s.providers.restartCalls).toEqual(["pm2:example-api"]);
-    // ------------------
-    // バックオフ中
-    // ------------------
+    // 📌 バックオフ中
     s.advance(60_000);
     await s.run();
     expect(s.providers.restartCalls.length).toBe(1);
@@ -385,19 +351,13 @@ describe("新チェックへの既存機構の適用と状態形式", () => {
     s.providers.certNotAfter = NOW + 3 * DAY;
     const r = await s.run();
     expect(r.results[0].status).toBe("failing");
-    // ------------------
-    // 通知しない
-    // ------------------
+    // 📨 通知しない
     expect(s.fakeFetch.calls).toEqual([]);
-    // ------------------------
-    // 本番側には何も書かれない
-    // ------------------------
+    // 📌 本番側には何も書かれない
     expect(existsSync(join(s.dir, "state.json"))).toBe(false);
     expect(existsSync(join(s.dir, "events.jsonl"))).toBe(false);
     expect(existsSync(join(s.dir, "guard.log"))).toBe(false);
-    // ------------------------------------------------------------
-    // dry-run 側に dryRun=true の状態が書かれ、キューは持ち込まれない
-    // ------------------------------------------------------------
+    // 🔄 dry-run 側に dryRun=true の状態が書かれ、キューは持ち込まれない
     const dryState = new StateStore(dryDir).load();
     expect(dryState.dryRun).toBe(true);
     expect(dryState.queue).toEqual([]);
@@ -408,9 +368,7 @@ describe("新チェックへの既存機構の適用と状態形式", () => {
       .trim().split("\n").map((l) => JSON.parse(l));
     expect(dryEvents.every((e) => e.dryRun === true)).toBe(true);
 
-    // -----------------------------------------------------
-    // 2回目は dry-run 状態を引き継ぐ (連続失敗が積み上がる)
-    // -----------------------------------------------------
+    // ⚠️ 2回目は dry-run 状態を引き継ぐ (連続失敗が積み上がる)
     s.advance(60_000);
     await s.run();
     expect(new StateStore(dryDir).load().incidents.cert.consecutiveFailures).toBe(2);

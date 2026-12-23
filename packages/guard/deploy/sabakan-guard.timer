@@ -5,7 +5,7 @@ Description=Run sabakan-guard every minute
 OnBootSec=2min
 OnUnitActiveSec=1min
 AccuracySec=10s
-# 全台同時実行による通知集中を避けるジッタ
+# 📨 全台同時実行による通知集中を避けるジッタ
 RandomizedDelaySec=20s
 Unit=sabakan-guard.service
 

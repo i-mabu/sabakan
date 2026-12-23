@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// システムメトリクス。1 秒サンプラ + 約 3 秒窓レート (現行 portal_metrics.py の方式を移植)。
+// 📌 システムメトリクス。1 秒サンプラ + 約 3 秒窓レート (現行 portal_metrics.py の方式を移植)。
 // /proc が読めない環境でも例外にせず null / 空で劣化動作する。
-// ------------------------------------------------------------
 import { existsSync, readFileSync, statfsSync } from "node:fs";
 import { cpus, hostname, loadavg } from "node:os";
 import type { ProcessInfo, SystemStatus } from "../shared/types";
@@ -107,9 +105,7 @@ export class MetricsSampler {
     const netText = readProc("/proc/net/dev");
     const net = netText ? parseNetDev(netText) : { rx: 0, tx: 0 };
     this.samples.push({ ts: now, idle: cpu?.idle ?? 0, total: cpu?.total ?? 0, rx: net.rx, tx: net.tx });
-    // ---------------------
-    // 直近 4 件 = 約 3 秒窓
-    // ---------------------
+    // 📌 直近 4 件 = 約 3 秒窓
     if (this.samples.length > 4) this.samples.shift();
   }
 
@@ -163,9 +159,7 @@ export class MetricsSampler {
     const { mem } = this.memInfo();
     const disk = this.diskInfo();
     let load1: number | null = null;
-    // ------------------
-    // ignore
-    // ------------------
+    // 📌 ignore
     try { load1 = loadavg()[0] ?? null; } catch { }
     return { ts: now, cpuPct: r.cpuPct, memPct: mem.pct, diskPct: disk.pct, rxRate: r.rxRate, txRate: r.txRate, load1 };
   }
@@ -178,9 +172,7 @@ export class MetricsSampler {
     const uptimeText = readProc("/proc/uptime");
     const uptimeSec = uptimeText ? Number(uptimeText.split(/\s+/)[0]) || 0 : 0;
     let load: [number, number, number] = [0, 0, 0];
-    // ------------------
-    // ignore
-    // ------------------
+    // 📌 ignore
     try { const l = loadavg(); load = [l[0] ?? 0, l[1] ?? 0, l[2] ?? 0]; } catch { }
 
     let processes: ProcessInfo[] = [];

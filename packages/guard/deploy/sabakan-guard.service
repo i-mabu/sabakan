@@ -4,7 +4,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-# 対処 (他ユーザーのプロセス再起動・ログ切り捨て) には root が必要な場合がある。
+# 👤 対処 (他ユーザーのプロセス再起動・ログ切り捨て) には root が必要な場合がある。
 # 不要な場合は専用ユーザー + 最小権限で動かすこと (README 参照)。
 User=root
 ExecStart=/usr/local/bin/sabakan-guard run --config /etc/sabakan/guard.toml

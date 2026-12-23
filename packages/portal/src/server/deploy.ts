@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// Bot デプロイ: ZIP 検査 → tar.gz バックアップ → 上書きのみ反映 → pm2 再起動。
+// 🤖 Bot デプロイ: ZIP 検査 → tar.gz バックアップ → 上書きのみ反映 → pm2 再起動。
 // 現行 portal_deploy.py の仕様を移植し、同一 target の同時 apply ロック (409) を追加。
-// ------------------------------------------------------------
 import { createHash } from "node:crypto";
 import {
   chmodSync, copyFileSync, createWriteStream, existsSync, lstatSync, mkdirSync,
@@ -30,9 +28,7 @@ interface StagedMeta { file: string; ts: number }
 interface DeployState {
   [name: string]: { last_deploy?: { ts: number; file: string | null; copied: number; skipped: number; backup: string | null } };
 }
-// ------------------
-// v1 の秒表記を吸収
-// ------------------
+// 📌 v1 の秒表記を吸収
 const toMs = (ts: number) => (ts < 1e12 ? Math.round(ts * 1000) : ts);
 
 export class DeployManager {
@@ -101,9 +97,7 @@ export class DeployManager {
   backups(name: string): DeployBackupsResponse {
     this.target(name);
     let names: string[] = [];
-    // ------------------
-    // 無ければ空
-    // ------------------
+    // 📌 無ければ空
     try { names = readdirSync(this.backupsDir).sort().reverse(); } catch { }
     const backups = names
       .filter((fn) => fn.startsWith(name + "-") && fn.endsWith(".tar.gz"))
@@ -114,9 +108,7 @@ export class DeployManager {
     return { backups };
   }
 
-  // -----------------------------------------------------------
-  // アップロード済み一時ファイルを検査して staging へ確定する。
-  // -----------------------------------------------------------
+  // 📁 アップロード済み一時ファイルを検査して staging へ確定する。
   stageUpload(name: string, filename: string, tmpPath: string): DeployInspectResponse {
     const target = this.target(name);
     const file = basename(filename);
@@ -128,9 +120,7 @@ export class DeployManager {
     renameSync(tmpPath, this.stagedZip(name));
     writeFileSync(this.stagedMetaPath(name), JSON.stringify({ file, ts: Date.now() }));
     let diff: DeployDiffResponse | undefined;
-    // --------------------------------
-    // 差分が取れなくても検査結果は返す
-    // --------------------------------
+    // 📌 差分が取れなくても検査結果は返す
     try { diff = this.diff(name); } catch { }
     return { ok: true, file, root, total, files, diff };
   }
@@ -138,9 +128,7 @@ export class DeployManager {
   discard(name: string): { ok: true } {
     this.target(name);
     for (const p of [this.stagedZip(name), this.stagedMetaPath(name)]) {
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { rmSync(p, { force: true }); } catch { }
     }
     return { ok: true };
@@ -169,16 +157,12 @@ export class DeployManager {
       const health = await this.healthCheck(target);
       let rolledBack = false;
       if (health.configured && !health.ok && target.autoRollback) {
-        // ----------------------------------------------------------
-        // 反映後ヘルスチェック失敗: 反映前バックアップへ自動復元する
-        // ----------------------------------------------------------
+        // ⚠️ 反映後ヘルスチェック失敗: 反映前バックアップへ自動復元する
         if (backup) {
           this.restoreFromBackup(target, backup);
         } else {
           for (const rel of copied) {
-            // ------------------
-            // ignore
-            // ------------------
+            // 📌 ignore
             try { rmSync(join(target.dir, ...rel.split("/")), { force: true }); } catch { }
           }
         }
@@ -212,9 +196,7 @@ export class DeployManager {
     }, this.healthDeps);
   }
 
-  // ------------------------------------------------------------
-  // ステージング済み ZIP と配置先の差分プレビュー (追加/変更/同一/保護/残留)。
-  // ------------------------------------------------------------
+  // 📌 ステージング済み ZIP と配置先の差分プレビュー (追加/変更/同一/保護/残留)。
   diff(name: string): DeployDiffResponse {
     const target = this.target(name);
     const zipPath = this.stagedZip(name);
@@ -222,9 +204,7 @@ export class DeployManager {
     const meta = this.readStagedMeta(name);
     const zip = new ZipArchive(readFileSync(zipPath));
     const { root, files } = inspectZip(zip, target.protect);
-    // --------------------------------------------
-    // rel パス → ZIP エントリ (内容ハッシュ比較用)
-    // --------------------------------------------
+    // 📁 rel パス → ZIP エントリ (内容ハッシュ比較用)
     const entryByRel = new Map<string, (typeof zip.entries)[number]>();
     for (const entry of zip.entries) {
       if (entry.isDir) continue;
@@ -248,9 +228,7 @@ export class DeployManager {
       try {
         const st = lstatSync(dest);
         if (st.isFile()) { isFile = true; currentSize = st.size; }
-      // ------------------
-      // 無ければ追加
-      // ------------------
+      // 📌 無ければ追加
       } catch { }
       const entry = { path: f.path, size: f.size, currentSize };
       if (f.protected) { diff.protectedSkipped.push(entry); continue; }
@@ -260,9 +238,7 @@ export class DeployManager {
         sha(zip.extract(zipEntry)) === sha(readFileSync(dest));
       (same ? diff.unchanged : diff.modified).push(entry);
     }
-    // ------------------------------------------------------------
-    // 配置先にだけあるファイル = 削除されず残る (反映は上書きのみ)
-    // ------------------------------------------------------------
+    // 📁 配置先にだけあるファイル = 削除されず残る (反映は上書きのみ)
     const RETAINED_CAP = 500;
     const walk = (abs: string, rel: string): void => {
       if (diff.retained.length >= RETAINED_CAP) { diff.retainedTruncated = true; return; }
@@ -276,9 +252,7 @@ export class DeployManager {
         const prot = isProtected(childRel, target.protect);
         if (st.isDirectory() && !st.isSymbolicLink()) {
           if (prot) {
-            // ---------------------------------------------
-            // venv / .git 等は中身を走査せず 1 件として示す
-            // ---------------------------------------------
+            // 📌 venv / .git 等は中身を走査せず 1 件として示す
             if (diff.retained.length < RETAINED_CAP) {
               diff.retained.push({ path: childRel + "/", size: 0, protected: true });
             } else diff.retainedTruncated = true;
@@ -296,11 +270,9 @@ export class DeployManager {
     return diff;
   }
 
-  // ------------------------------------------------------------
-  // バックアップ一覧からのワンクリック復元。
+  // 💾 バックアップ一覧からのワンクリック復元。
   // 復元直前の状態を安全バックアップし、保護対象 (.env 等) は現状を維持する。
   // 復元後ヘルスチェック失敗時は安全バックアップへ自動で戻す。
-  // ------------------------------------------------------------
   async restore(name: string, backupName: string): Promise<DeployRestoreResponse> {
     const target = this.target(name);
     if (this.applying.has(name)) throw new HttpError(409, "この対象への反映が実行中です");
@@ -335,17 +307,13 @@ export class DeployManager {
     }
   }
 
-  // ------------------------------------------------------------
-  // tar.gz バックアップの内容で配置先を同期する (保護対象は触らない)。
+  // 💾 tar.gz バックアップの内容で配置先を同期する (保護対象は触らない)。
   // バックアップに無い非保護ファイルは削除する (= 真の復元)。
-  // ------------------------------------------------------------
   private restoreFromBackup(
     target: DeployTargetConfig, backupName: string,
   ): { restored: string[]; removed: string[]; protectedKept: string[] } {
     const entries = parseTarGz(readFileSync(join(this.backupsDir, backupName)));
-    // ------------------------------------------------------------
-    // バックアップは arcRoot (配置先フォルダ名) を先頭に含む。全エントリ共通なら剥がす
-    // ------------------------------------------------------------
+    // 💾 バックアップは arcRoot (配置先フォルダ名) を先頭に含む。全エントリ共通なら剥がす
     let strip = "";
     if (entries.length > 0) {
       const first = entries[0]!.path.split("/")[0]!;
@@ -365,9 +333,7 @@ export class DeployManager {
     mkdirSync(target.dir, { recursive: true });
     const targetReal = realpathSync(target.dir);
 
-    // --------------------------------------------------------
-    // 既存の非保護ファイルで、バックアップに無いものを削除する
-    // --------------------------------------------------------
+    // 📁 既存の非保護ファイルで、バックアップに無いものを削除する
     const removed: string[] = [];
     const existingDirs: string[] = [];
     const walkExisting = (abs: string, rel: string): void => {
@@ -375,9 +341,7 @@ export class DeployManager {
       try { names = readdirSync(abs).sort(); } catch { return; }
       for (const child of names) {
         const childRel = rel ? `${rel}/${child}` : child;
-        // ----------------------
-        // 保護対象は一切触らない
-        // ----------------------
+        // 📌 保護対象は一切触らない
         if (isProtected(childRel, target.protect)) continue;
         const childAbs = join(abs, child);
         let st;
@@ -405,14 +369,10 @@ export class DeployManager {
         const st = lstatSync(dest);
         if (st.isDirectory() && !st.isSymbolicLink()) rmSync(dest, { recursive: true, force: true });
         else if (st.isSymbolicLink()) rmSync(dest, { force: true });
-      // ------------------
-      // 無ければそのまま
-      // ------------------
+      // 📌 無ければそのまま
       } catch { }
       if (e.type === "symlink") {
-        // ------------------------------------------
-        // 絶対パス / 対象外を指す symlink は作らない
-        // ------------------------------------------
+        // 📁 絶対パス / 対象外を指す symlink は作らない
         const resolved = join(dirname(dest), e.linkname);
         if (e.linkname.startsWith("/") || !isInside(targetReal, resolved)) {
           protectedKept.push(`${rel} (対象外 symlink のため未復元)`);
@@ -421,24 +381,18 @@ export class DeployManager {
         symlinkSync(e.linkname, dest);
       } else {
         writeFileSync(dest, e.data);
-        // ------------------
-        // ignore
-        // ------------------
+        // 📌 ignore
         try { chmodSync(dest, (e.mode & 0o777) || 0o644); } catch { }
       }
       restored.push(rel);
     }
-    // -----------------------------------------
-    // 空になったディレクトリを掃除する (深い順)
-    // -----------------------------------------
+    // 📁 空になったディレクトリを掃除する (深い順)
     for (const rel of existingDirs.sort((a, b) => b.length - a.length)) {
       if (desired.has(rel)) continue;
       try {
         const abs = join(target.dir, ...rel.split("/"));
         if (readdirSync(abs).length === 0) rmSync(abs, { force: true });
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       } catch { }
     }
     return { restored, removed, protectedKept };
@@ -471,20 +425,14 @@ export class DeployManager {
       if (!existsSync(src)) src = join(tmp, ...rel.split("/"));
       const dest = join(targetReal, ...rel.split("/"));
       mkdirSync(dirname(dest), { recursive: true });
-      // -------------------------------------------
-      // 親が symlink で対象外へ出ていないか検証する
-      // -------------------------------------------
+      // 🧪 親が symlink で対象外へ出ていないか検証する
       if (!isInside(targetReal, realpathSync(dirname(dest)))) {
         throw new HttpError(403, `反映先が対象フォルダの外を指しています: ${rel}`);
       }
       try {
-        // --------------------
-        // リンク先には書かない
-        // --------------------
+        // 📌 リンク先には書かない
         if (lstatSync(dest).isSymbolicLink()) rmSync(dest, { force: true });
-      // ------------------
-      // 無ければそのまま
-      // ------------------
+      // 📌 無ければそのまま
       } catch { }
       copyFileSync(src, dest);
       copied.push(rel);
@@ -521,10 +469,8 @@ export class DeployManager {
     return { pm2: null, note: ".env が無いため起動していません (.env を置くと次回の反映で起動します)" };
   }
 
-  // ------------------------------------------------------------
-  // tar.gz バックアップ (自前 ustar + gzip、venv/__pycache__/.git 除外、5 世代)
+  // 💾 tar.gz バックアップ (自前 ustar + gzip、venv/__pycache__/.git 除外、5 世代)
   // 注意: .env は現行互換でバックアップに含まれる (秘密情報のコピーが残る点に留意)
-  // ------------------------------------------------------------
   private async makeBackup(target: DeployTargetConfig): Promise<string> {
     mkdirSync(this.backupsDir, { recursive: true });
     const now = new Date();
@@ -547,9 +493,7 @@ export class DeployManager {
     const mine = readdirSync(this.backupsDir)
       .filter((f) => f.startsWith(target.name + "-") && f.endsWith(".tar.gz")).sort();
     for (const old of mine.slice(0, Math.max(0, mine.length - KEEP_BACKUPS))) {
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { rmSync(join(this.backupsDir, old), { force: true }); } catch { }
     }
     return filename;
@@ -565,9 +509,7 @@ function ustarHeader(name: string, mode: number, size: number, mtime: number, ty
   let shortName = name;
   if (Buffer.byteLength(name) > 100) {
     const idx = name.lastIndexOf("/", name.length - 2);
-    // ------------------------------------------------------------
-    // ustar prefix 分割 (prefix<=155, name<=100)。収まらない場合は呼び出し側で GNU longname を使う
-    // ------------------------------------------------------------
+    // 📌 ustar prefix 分割 (prefix<=155, name<=100)。収まらない場合は呼び出し側で GNU longname を使う
     if (idx > 0 && Buffer.byteLength(name.slice(0, idx)) <= 155 && Buffer.byteLength(name.slice(idx + 1)) <= 100) {
       prefix = name.slice(0, idx);
       shortName = name.slice(idx + 1);
@@ -575,19 +517,13 @@ function ustarHeader(name: string, mode: number, size: number, mtime: number, ty
   }
   writeStr(shortName, 0, 100);
   writeOct(mode & 0o7777, 100, 8);
-  // ------------------
-  // uid
-  // ------------------
+  // 🎨 uid
   writeOct(0, 108, 8);
-  // ------------------
-  // gid
-  // ------------------
+  // 📌 gid
   writeOct(0, 116, 8);
   writeOct(size, 124, 12);
   writeOct(Math.floor(mtime), 136, 12);
-  // -----------------------
-  // checksum 計算用スペース
-  // -----------------------
+  // 🔧 checksum 計算用スペース
   header.write("        ", 148, 8, "ascii");
   header.write(type, 156, 1, "ascii");
   writeStr(linkname, 157, 100);
@@ -620,9 +556,7 @@ async function* tarChunks(rootDir: string, arcRoot: string): AsyncGenerator<Buff
     const isDir = st.isDirectory();
     const isLink = st.isSymbolicLink();
     const name = isDir ? arc + "/" : arc;
-    // ------------------------------------------------
-    // 長いパスは GNU longname ('L') エントリで表現する
-    // ------------------------------------------------
+    // 📁 長いパスは GNU longname ('L') エントリで表現する
     if (Buffer.byteLength(name) > 100) {
       const nameBuf = Buffer.from(name + "\0", "utf-8");
       yield ustarHeader("././@LongLink", 0o644, nameBuf.length, st.mtimeMs / 1000, "L");
@@ -641,13 +575,9 @@ async function* tarChunks(rootDir: string, arcRoot: string): AsyncGenerator<Buff
       const pad = (512 - (data.length % 512)) % 512;
       if (pad) yield Buffer.alloc(pad);
     }
-    // ------------------------------------
-    // それ以外 (socket/fifo 等) は含めない
-    // ------------------------------------
+    // 📌 それ以外 (socket/fifo 等) は含めない
   }
-  // ------------------
-  // 終端ブロック x2
-  // ------------------
+  // 📌 終端ブロック x2
   yield Buffer.alloc(1024);
 }
 

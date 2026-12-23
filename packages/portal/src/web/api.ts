@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// fetch ラッパー: POST に X-Portal-Request: 1 を自動付与し、{error} を例外化する
-// ------------------------------------------------------------
+// ⚠️ fetch ラッパー: POST に X-Portal-Request: 1 を自動付与し、{error} を例外化する
 
 export class ApiClientError extends Error {
   status: number;
@@ -16,9 +14,7 @@ async function parseError(res: Response): Promise<never> {
     const data = (await res.json()) as { error?: string };
     if (data && typeof data.error === "string" && data.error) msg = data.error;
   } catch {
-    // -----------------------------
-    // JSON でなければステータスのみ
-    // -----------------------------
+    // 🩺 JSON でなければステータスのみ
   }
   throw new ApiClientError(msg, res.status);
 }
@@ -54,9 +50,7 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return (text ? JSON.parse(text) : {}) as T;
 }
 
-// --------------------------------------------------
-// raw body アップロード（進捗表示のため XHR を使う）
-// --------------------------------------------------
+// 🎨 raw body アップロード（進捗表示のため XHR を使う）
 export function apiUpload<T>(
   path: string,
   file: File,
@@ -75,9 +69,7 @@ export function apiUpload<T>(
       try {
         data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
       } catch {
-        // ------------------
-        // ignore
-        // ------------------
+        // 📌 ignore
       }
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data as T);
@@ -98,9 +90,7 @@ export function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-// ------------------------------------------------------------
-// ダウンロード用 URL (同一オリジン GET。ブラウザのダウンロードに任せる)
-// ------------------------------------------------------------
+// 📌 ダウンロード用 URL (同一オリジン GET。ブラウザのダウンロードに任せる)
 export function downloadUrl(path: string): string {
   return path;
 }

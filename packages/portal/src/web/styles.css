@@ -1,7 +1,5 @@
 /*
- * ---------------------------------------------
- * sabakan-portal v2 デザイントークン + スタイル
- * ---------------------------------------------
+ * 🔐 sabakan-portal v2 デザイントークン + スタイル
  */
 :root {
   --radius: 10px;
@@ -75,9 +73,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .skip-link:focus { left: 8px; top: 8px; }
 
 /*
- * ------------------
- * ヘッダー
- * ------------------
+ * 📌 ヘッダー
  */
 .app-header {
   position: sticky; top: 0; z-index: 50;
@@ -145,9 +141,7 @@ main.page {
 }
 
 /*
- * ------------------
- * カード / グリッド
- * ------------------
+ * 📌 カード / グリッド
  */
 .grid { display: grid; gap: 14px; }
 .grid-hosts { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
@@ -195,9 +189,7 @@ a.card:hover { border-color: var(--accent); }
 .badge-info { color: var(--info); border-color: var(--info); }
 
 /*
- * ------------------
- * ボタン / フォーム
- * ------------------
+ * 📌 ボタン / フォーム
  */
 .btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -233,9 +225,7 @@ section.card > label.check { display: flex; align-items: flex-start; margin: 8px
 section.card > label.check input[type="checkbox"] { margin-top: 4px; }
 
 /*
- * ------------------
- * テーブル
- * ------------------
+ * 🗄️ テーブル
  */
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
@@ -247,9 +237,7 @@ tr.row-clickable { cursor: pointer; }
 tr.row-clickable:hover td { background: var(--surface-2); }
 
 /*
- * ------------------
- * 状態表示
- * ------------------
+ * 🎨 状態表示
  */
 .state-box {
   display: flex; align-items: center; gap: 10px; justify-content: center;
@@ -269,9 +257,7 @@ tr.row-clickable:hover td { background: var(--surface-2); }
 }
 
 /*
- * ------------------
- * グラフ
- * ------------------
+ * 📌 グラフ
  */
 .sparkline { width: 100%; display: block; }
 .spark-line { fill: none; stroke: var(--chart-1); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
@@ -299,9 +285,7 @@ tr.row-clickable:hover td { background: var(--surface-2); }
 .metric-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 /*
- * ------------------------------
- * モーダル / トースト / パレット
- * ------------------------------
+ * 📌 モーダル / トースト / パレット
  */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.55);
@@ -354,9 +338,7 @@ kbd {
 }
 
 /*
- * ----------------------------
- * ターミナル / ログ / ファイル
- * ----------------------------
+ * 📁 ターミナル / ログ / ファイル
  */
 .terminal-shell {
   background: #0d1117; border: 1px solid var(--border); border-radius: var(--radius);
@@ -408,9 +390,7 @@ kbd {
 .result-box ul { margin: 4px 0; padding-left: 20px; }
 
 /*
- * ------------------
- * レスポンシブ
- * ------------------
+ * 📌 レスポンシブ
  */
 @media (max-width: 760px) {
   body { font-size: 14.5px; }

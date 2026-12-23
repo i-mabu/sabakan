@@ -16,9 +16,7 @@ describe("history", () => {
     const db = openDatabase(join(base, "h"));
     const store = new HistoryStore(db);
     const now = Math.floor(Date.now() / 60_000) * 60_000;
-    // --------------------------
-    // 7 日分 (10080 点) を入れる
-    // --------------------------
+    // 📌 7 日分 (10080 点) を入れる
     for (let i = 0; i < 7 * 24 * 60; i++) {
       store.insertMinute({
         ts: now - i * 60_000, cpu: 10, mem: 20, disk: 30, rxRate: 100, txRate: 50, load1: 1,
@@ -88,19 +86,13 @@ describe("alerts", () => {
     await engine.evaluate({ ...baseInput, cpuPct: 99 }, t0);
     expect(sent).toEqual(["crit:cpu"]);
     expect(engine.activeCount).toBe(1);
-    // --------------------------
-    // クールダウン中は再送しない
-    // --------------------------
+    // 📌 クールダウン中は再送しない
     await engine.evaluate({ ...baseInput, cpuPct: 99 }, t0 + 60_000);
     expect(sent).toHaveLength(1);
-    // ------------------------
-    // クールダウン経過後は再送
-    // ------------------------
+    // 📌 クールダウン経過後は再送
     await engine.evaluate({ ...baseInput, cpuPct: 99 }, t0 + 31 * 60_000);
     expect(sent).toHaveLength(2);
-    // ------------------
-    // 回復通知
-    // ------------------
+    // 📨 回復通知
     await engine.evaluate(baseInput, t0 + 32 * 60_000);
     expect(sent[2]).toBe("recovery:cpu");
     expect(engine.activeCount).toBe(0);

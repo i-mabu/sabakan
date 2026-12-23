@@ -1,11 +1,9 @@
-// ------------------------------------------------------------
-// 自己アップデート: 設定で宣言された取得元 URL + SHA-256 のみを受け付ける。
+// ⚙️ 自己アップデート: 設定で宣言された取得元 URL + SHA-256 のみを受け付ける。
 // 手順: 取得 → ハッシュ検証 (不一致は拒否) → 別名配置 (.new-*) → 検証コマンド (任意)
 // → 旧バイナリを .prev に保持して切替 → 再起動 (任意) → ヘルスチェック
 // → 失敗時は .prev へ戻して再起動。
 // リクエストからは URL / ハッシュ / パスを受け付けない (コンポーネント名のみ)。
 // 他台への配布も、各台が自台の設定で宣言した取得元から取得する (任意バイナリの押し込み不可)。
-// ------------------------------------------------------------
 import { createHash, randomUUID } from "node:crypto";
 import {
   chmodSync, copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync,
@@ -25,13 +23,9 @@ export const UPDATE_MAX_BYTES = 200 * 1024 * 1024;
 export interface SelfUpdateDeps extends HealthDeps {
   fetchFn?: typeof fetch;
   runFn?: (cmd: string[], opts: { timeoutMs?: number; cwd?: string }) => Promise<RunResult>;
-  // -----------------------------------------------------------
-  // 再起動を切り離して実行する (自プロセスが再起動対象の場合)。
-  // -----------------------------------------------------------
+  // 🚀 再起動を切り離して実行する (自プロセスが再起動対象の場合)。
   spawnDetached?: (command: string) => void;
-  // ------------------------------------------------------------
-  // 自分自身の実行ファイルパス (再起動で自プロセスが死ぬかの判定)。
-  // ------------------------------------------------------------
+  // 📁 自分自身の実行ファイルパス (再起動で自プロセスが死ぬかの判定)。
   selfPath?: string;
 }
 
@@ -80,9 +74,7 @@ export class SelfUpdater {
     if (buf.length > UPDATE_MAX_BYTES) throw new HttpError(502, "取得物が大きすぎます");
     const actual = sha256Hex(buf);
     if (actual !== c.sha256) {
-      // ---------------------------------------------------------
-      // ハッシュ不一致は切替前に必ず拒否する (配置先には触れない)
-      // ---------------------------------------------------------
+      // 📌 ハッシュ不一致は切替前に必ず拒否する (配置先には触れない)
       throw new HttpError(400,
         `SHA-256 が一致しません (期待 ${c.sha256.slice(0, 16)}… / 実際 ${actual.slice(0, 16)}…)`);
     }
@@ -105,9 +97,7 @@ export class SelfUpdater {
     }, this.deps);
   }
 
-  // --------------------------------
-  // 自台のコンポーネントを更新する。
-  // --------------------------------
+  // 📌 自台のコンポーネントを更新する。
   async apply(name: string): Promise<SelfUpdateApplyResponse> {
     const c = this.component(name);
     const host = this.config.name;
@@ -129,22 +119,16 @@ export class SelfUpdater {
         }
       }
       const hadPrevBinary = existsSync(c.installPath);
-      // -------------------------------
-      // 旧バイナリ保持 (ロールバック用)
-      // -------------------------------
+      // 📌 旧バイナリ保持 (ロールバック用)
       if (hadPrevBinary) copyFileSync(c.installPath, prev);
-      // ----------------------------------
-      // 同一ファイルシステム内の原子的切替
-      // ----------------------------------
+      // 📁 同一ファイルシステム内の原子的切替
       renameSync(staging, c.installPath);
       switched = true;
 
       const isSelf = (this.deps.selfPath ?? process.execPath) === c.installPath;
       if (isSelf && c.restartCmd) {
-        // ------------------------------------------------------------
-        // 自プロセスの再起動では応答もヘルスチェックも継続できないため、
+        // 🚀 自プロセスの再起動では応答もヘルスチェックも継続できないため、
         // 切り離した補助スクリプトに 再起動→ヘルス→失敗時戻し を委ねる。
-        // ------------------------------------------------------------
         const spawn = this.deps.spawnDetached ?? spawnDetachedShell;
         spawn(buildDeferredScript(c));
         return {
@@ -186,9 +170,7 @@ export class SelfUpdater {
     }
   }
 
-  // -------------------------------------------------
-  // .prev と現行を入れ替えてロールバックする (手動)。
-  // -------------------------------------------------
+  // 📌 .prev と現行を入れ替えてロールバックする (手動)。
   async rollback(name: string): Promise<SelfUpdateApplyResponse> {
     const c = this.component(name);
     const prev = c.installPath + ".prev";
@@ -197,13 +179,9 @@ export class SelfUpdater {
     const hadCurrent = existsSync(c.installPath);
     if (hadCurrent) renameSync(c.installPath, tmp);
     renameSync(prev, c.installPath);
-    // ------------------------------
-    // 入れ替えなので再度の切替も可能
-    // ------------------------------
+    // 📌 入れ替えなので再度の切替も可能
     if (hadCurrent) renameSync(tmp, prev);
-    // ------------------
-    // ignore
-    // ------------------
+    // 📌 ignore
     try { chmodSync(c.installPath, 0o755); } catch { }
     const isSelf = (this.deps.selfPath ?? process.execPath) === c.installPath;
     if (isSelf && c.restartCmd) {
@@ -225,15 +203,11 @@ export class SelfUpdater {
     };
   }
 
-  // ------------------------------------------------------------
-  // 指定ホスト群へ配布する (各台が自台設定の取得元から取得する)。
-  // ------------------------------------------------------------
+  // ⚙️ 指定ホスト群へ配布する (各台が自台設定の取得元から取得する)。
   async distribute(
     name: string, hosts: string[], bindIp: string | null, timeoutMs = 180_000,
   ): Promise<SelfUpdateDistributeResponse> {
-    // --------------------------------------
-    // 自台に宣言が無ければ配布自体を拒否する
-    // --------------------------------------
+    // 📌 自台に宣言が無ければ配布自体を拒否する
     this.component(name);
     if (!Array.isArray(hosts) || hosts.length === 0) {
       throw new HttpError(400, "対象ホストを1台以上指定してください");
@@ -287,11 +261,9 @@ export class SelfUpdater {
 
 const shQuote = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
 
-// ------------------------------------------------------------
-// 自プロセス再起動用の補助スクリプト:
+// 🚀 自プロセス再起動用の補助スクリプト:
 // 再起動 → ヘルスチェック (URL は curl、コマンドはそのまま) を数回試行 →
 // 失敗したら .prev へ戻して再起動する。設定宣言値のみを埋め込む。
-// ------------------------------------------------------------
 export function buildDeferredScript(
   c: UpdateComponentConfig, opts: { rollbackOnly?: boolean } = {},
 ): string {

@@ -1,13 +1,11 @@
-// ------------------------------------------------------------
-// アラート: しきい値評価 + 記録 + Webhook 通知。
+// 📨 アラート: しきい値評価 + 記録 + Webhook 通知。
 //
-// 役割分担: portal のアラートは「表示・履歴・通知基盤」に留める。
+// 🎨 役割分担: portal のアラートは「表示・履歴・通知基盤」に留める。
 // 検知後の対処 (プロセス自動再起動、接続喪失対処、ログ切り捨て等) は
 // 外部の自己監視（任意連携）が実行主体であり、ここでは二重実装しない。
 // 将来その外部の自己監視と統合・連携する場合は、評価 (evaluateRules) と通知 (Notifier) を
 // 分離したこの境界をそのまま使い、外部イベントの受け入れ口をここに足す想定
 // (外部向け API の仕様は未定のため推測実装しない)。
-// ------------------------------------------------------------
 import type { Database } from "bun:sqlite";
 import type { AlertRecord, AlertsResponse, ServiceInfo, Summary } from "../shared/types";
 import type { AlertConfig } from "./config";
@@ -16,15 +14,11 @@ export interface AlertCondition { rule: string; level: "warn" | "crit"; message:
 export interface AlertInput {
   cpuPct: number | null; memPct: number | null; diskPct: number | null;
   services: ServiceInfo[];
-  // ------------------------------
-  // checkPeers=false のときは null
-  // ------------------------------
+  // 📌 checkPeers=false のときは null
   peers: Summary[] | null;
 }
 
-// ------------------------------------------------------------
-// 現在の状態から「発火すべき条件」を列挙する純粋関数 (評価と通知の分離点)。
-// ------------------------------------------------------------
+// 📨 現在の状態から「発火すべき条件」を列挙する純粋関数 (評価と通知の分離点)。
 export function evaluateRules(cfg: AlertConfig, input: AlertInput, hostName: string): AlertCondition[] {
   const conds: AlertCondition[] = [];
   const pct = (rule: string, label: string, value: number | null, threshold: number) => {
@@ -65,9 +59,7 @@ export function webhookKind(url: string): WebhookKind {
     const host = new URL(url).hostname;
     if (host === "discord.com" || host === "discordapp.com" || host.endsWith(".discord.com")) return "discord";
     if (host === "hooks.slack.com") return "slack";
-  // ------------------
-  // generic 扱い
-  // ------------------
+  // 📌 generic 扱い
   } catch { }
   return "generic";
 }
@@ -91,9 +83,7 @@ export function webhookPayload(url: string, ev: AlertEvent): Record<string, unkn
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
-// ------------------------------------------------------------
-// 通知送信の境界。将来、外部の自己監視（任意連携）との連携時はこの実装を差し替える/共有する。
-// ------------------------------------------------------------
+// 📨 通知送信の境界。将来、外部の自己監視（任意連携）との連携時はこの実装を差し替える/共有する。
 export interface Notifier {
   send(ev: AlertEvent): Promise<boolean>;
   readonly configured: boolean;
@@ -148,9 +138,7 @@ export class AlertEngine {
     return notified;
   }
 
-  // ------------------------------------------------------------
-  // 1 周期分の評価。発火・再送 (クールダウン後)・回復を処理する。
-  // ------------------------------------------------------------
+  // 🔧 1 周期分の評価。発火・再送 (クールダウン後)・回復を処理する。
   async evaluate(input: AlertInput, now = Date.now()): Promise<void> {
     const conds = evaluateRules(this.cfg, input, this.hostName);
     const seen = new Set<string>();

@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// エンジン: チェック評価 → インシデント状態機械 → 対処 → 通知 → ボード更新。
+// 📨 エンジン: チェック評価 → インシデント状態機械 → 対処 → 通知 → ボード更新。
 // dry-run では対処・通知・状態保存のいずれも行わない (本番状態を汚染しない)。
-// ------------------------------------------------------------
 import {
   appendFileSync,
   closeSync,
@@ -62,9 +60,7 @@ function acquireLock(lockFile: string, staleMs: number, now: number): (() => voi
   try {
     tryOpen();
   } catch {
-    // ----------------------------------------------------
-    // 既存ロック: 保持プロセスが死んでいるか古すぎれば奪う
-    // ----------------------------------------------------
+    // 📌 既存ロック: 保持プロセスが死んでいるか古すぎれば奪う
     try {
       const [pidStr, atStr] = readFileSync(lockFile, "utf8").split("\n");
       const pid = Number(pidStr);
@@ -89,9 +85,7 @@ function acquireLock(lockFile: string, staleMs: number, now: number): (() => voi
     try {
       unlinkSync(lockFile);
     } catch {
-      // ------------------
-      // 既に無い
-      // ------------------
+      // 📌 既に無い
     }
   };
 }
@@ -106,9 +100,7 @@ function rotateLog(logFile: string, maxBytes: number, keep: number): void {
     if (keep >= 1) renameSync(logFile, `${logFile}.1`);
     else renameSync(logFile, `${logFile}.old`);
   } catch {
-    // ----------------------------------
-    // ローテーション失敗で監視を止めない
-    // ----------------------------------
+    // ⚠️ ローテーション失敗で監視を止めない
   }
 }
 
@@ -168,10 +160,8 @@ async function runLocked(
   events: GuardEvent[],
   logLines: string[],
 ): Promise<RunSummary> {
-  // ------------------------------------------------------------
-  // dry-run 専用出力先がある場合はそちらの状態を引き継いで判定を継続させ、
+  // 🔄 dry-run 専用出力先がある場合はそちらの状態を引き継いで判定を継続させ、
   // 無ければ本番状態を read-only で種として読む (本番ファイルを一切触らない)
-  // ------------------------------------------------------------
   const dryOutDir =
     cfg.dryRun && cfg.dryRunStateDir && resolve(cfg.dryRunStateDir) !== resolve(cfg.stateDir)
       ? cfg.dryRunStateDir
@@ -198,9 +188,7 @@ async function runLocked(
       };
     }
   }
-  // ------------------------------
-  // 消えたチェックの状態は掃除する
-  // ------------------------------
+  // 🔄 消えたチェックの状態は掃除する
   for (const id of Object.keys(state.incidents)) {
     if (!cfg.checks.some((c) => c.id === id)) delete state.incidents[id];
   }
@@ -208,9 +196,7 @@ async function runLocked(
     if (!cfg.checks.some((c) => c.id === id)) delete state.checks[id];
   }
 
-  // ---------------------------------------
-  // 通知キューの再送 (dry-run では触らない)
-  // ---------------------------------------
+  // 📨 通知キューの再送 (dry-run では触らない)
   if (!cfg.dryRun && state.queue.length > 0) {
     const flushed = await flushQueue(state.queue, deps.notifier, now, log);
     if (flushed.boardMessageId) state.boardMessageId = flushed.boardMessageId;
@@ -247,9 +233,7 @@ async function runLocked(
     }
 
     if (result.status === "unknown") {
-      // ----------------------------------------------------------
-      // 取得失敗: 異常とは扱わず、対処もしない。遷移時だけ通知する
-      // ----------------------------------------------------------
+      // ⚠️ 取得失敗: 異常とは扱わず、対処もしない。遷移時だけ通知する
       if (inc.status !== "unknown" || !inc.unknownNotified) {
         unknownLines.push(`❓ ${check.label}: ${result.detail}`);
         event("unknown", result.detail, check.id, result.data);
@@ -271,9 +255,7 @@ async function runLocked(
         recoveredLines.push(`✅ ${check.label}: 状態取得が回復しました`);
         event("recovered", result.detail, check.id, result.data);
       }
-      // ----------------------
-      // 利用者向け復旧お知らせ
-      // ----------------------
+      // 📌 利用者向け復旧お知らせ
       if (inc.publicActive) {
         await sendPublic(cfg, deps, state, check, "recovered", inc.publicSince ?? now, now, log, event);
         inc.publicActive = false;
@@ -290,9 +272,7 @@ async function runLocked(
       continue;
     }
 
-    // ------------------
-    // failing
-    // ------------------
+    // 📌 failing
     inc.consecutiveFailures += 1;
     inc.firstFailureAt ??= now;
     const confirmed = inc.consecutiveFailures >= check.failureThreshold;
@@ -304,14 +284,10 @@ async function runLocked(
     inc.unknownNotified = false;
     worst = "critical";
 
-    // -----------------------------------------
-    // 対処 (クールダウン + バックオフ + opt-in)
-    // -----------------------------------------
+    // 📌 対処 (クールダウン + バックオフ + opt-in)
     const actionNote = await maybeAct(cfg, deps, check, inc, now, log, event);
 
-    // -------------------------------------------------
-    // 管理者通知: 初回 + クールダウン経過後の再通知のみ
-    // -------------------------------------------------
+    // 📨 管理者通知: 初回 + クールダウン経過後の再通知のみ
     const cooldownMs = cfg.notify.cooldownSec * 1000;
     const shouldNotify =
       !inc.notified || inc.lastNotifiedAt === undefined || now - inc.lastNotifiedAt >= cooldownMs;
@@ -324,9 +300,7 @@ async function runLocked(
       log(`${check.id}: 通知クールダウン中のため再通知しません`);
     }
 
-    // ------------------------------------------------------
-    // 利用者向けお知らせ: 継続時間で判定し、障害1回・復旧1回
-    // ------------------------------------------------------
+    // 🕐 利用者向けお知らせ: 継続時間で判定し、障害1回・復旧1回
     if (cfg.publicNotice.enabled && check.publicNotice && !inc.publicActive) {
       const afterMs = (check.publicNotice.afterSec ?? cfg.publicNotice.afterSec) * 1000;
       if (now - (inc.firstFailureAt ?? now) >= afterMs) {
@@ -339,9 +313,7 @@ async function runLocked(
     }
   }
 
-  // ------------------------------
-  // 管理者通知の送信 (まとめて1通)
-  // ------------------------------
+  // 📨 管理者通知の送信 (まとめて1通)
   if (incidentLines.length > 0) {
     await sendAdmin(
       cfg, deps, state,
@@ -365,9 +337,7 @@ async function runLocked(
     );
   }
 
-  // ---------------------------------
-  // ステータスボード (PATCH 編集方式)
-  // ---------------------------------
+  // 🩺 ステータスボード (PATCH 編集方式)
   if (cfg.notify.enabled && cfg.notify.board && cfg.notify.type === "discord" && cfg.notify.webhookUrl) {
     const due =
       state.boardUpdatedAt === undefined ||
@@ -402,9 +372,7 @@ async function runLocked(
   const writeOutputs = (outDir: string, outState: GuardState, outLogFile: string) => {
     mkdirSync(outDir, { recursive: true });
     new StateStore(outDir).save(outState);
-    // ------------------------------------------------------------
-    // 構造化イベント (他ツールが読める疎結合連携用) とテキストログ
-    // ------------------------------------------------------------
+    // 📝 構造化イベント (他ツールが読める疎結合連携用) とテキストログ
     const eventsFile = join(outDir, "events.jsonl");
     rotateLog(eventsFile, cfg.log.maxBytes, cfg.log.keep);
     appendFileSync(eventsFile, events.map((e) => JSON.stringify(e)).join("\n") + "\n");
@@ -416,10 +384,8 @@ async function runLocked(
   if (!cfg.dryRun) {
     writeOutputs(cfg.stateDir, state, cfg.logFile);
   } else if (dryOutDir && dryStore) {
-    // ------------------------------------------------------------
-    // dry-run 専用出力: 本番 stateDir / logFile には書かない。
+    // 🔄 dry-run 専用出力: 本番 stateDir / logFile には書かない。
     // キュー (Webhook URL を含む) とボード ID は持ち込まず、件数だけ残す。
-    // ------------------------------------------------------------
     const dryState: GuardState = { ...state, queue: [], boardMessageId: undefined, boardUpdatedAt: undefined };
     log(`dry-run の結果を専用出力先へ書きました: ${dryOutDir} (対処・通知は行っていません)`);
     writeOutputs(dryOutDir, dryState, join(dryOutDir, "guard.log"));
@@ -601,9 +567,7 @@ async function sendPublic(
     nextAttemptAt: now + (r.retryAfterMs ?? 60_000),
     createdAt: now,
   });
-  // ------------------------------------------------------------
-  // キュー経由で届く前提で「通知済み」として扱い、二重投稿を防ぐ
-  // ------------------------------------------------------------
+  // 📨 キュー経由で届く前提で「通知済み」として扱い、二重投稿を防ぐ
   return true;
 }
 
@@ -623,9 +587,7 @@ async function updateBoard(
     log(`ステータスボードを更新するはずでした: ${lines.join(" | ")}`);
     return;
   }
-  // --------------------------------------------------------
-  // 既存ボードがあれば PATCH で編集する (孤児化・未読の防止)
-  // --------------------------------------------------------
+  // 📌 既存ボードがあれば PATCH で編集する (孤児化・未読の防止)
   if (state.boardMessageId) {
     const url = `${base}/messages/${state.boardMessageId}`;
     const r = await deps.notifier.sendWithRetry(url, "PATCH", body);

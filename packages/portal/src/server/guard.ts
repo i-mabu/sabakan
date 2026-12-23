@@ -1,8 +1,7 @@
-// ------------------------------------------------------------
-// 自己監視 (guard) 状態連携: 状態ディレクトリの state.json / events.jsonl を
+// 📁 自己監視 (guard) 状態連携: 状態ディレクトリの state.json / events.jsonl を
 // 読み取り専用で表示する。portal 側では対処を実行しない (二重実装回避)。
 //
-// guard 側の形式 (連携仕様):
+// 💡 guard 側の形式 (連携仕様):
 // - state.json: { version:1, lastRunAt?: epoch ms, incidents: { [checkId]:
 // { status:"ok"|"failing"|"unknown", consecutiveFailures, firstFailureAt?,
 // lastActionAt?, actionAttempts, nextActionAt?, publicActive, lastDetail? } },
@@ -10,7 +9,6 @@
 // - events.jsonl: 1行1JSON { at: ISO文字列, host, checkId?, kind, message, dryRun }
 // - dry-run 実行ではどちらのファイルも書かれない。そのため「設定済みだが不在」は
 // dry-run 中/未実行として劣化表示し、dryRun 宣言・dryRunStateDir で明示できる。
-// ------------------------------------------------------------
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type {
@@ -27,9 +25,7 @@ export const RECENT_EVENTS = 10;
 const numOrNull = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
 
-// ------------------------------------------------------------
-// state.json の中身を検証しながら取り出す (不正な項目は落とす)。
-// ------------------------------------------------------------
+// 🧪 state.json の中身を検証しながら取り出す (不正な項目は落とす)。
 export function parseGuardState(raw: unknown): {
   lastRunAt: number | null; checks: GuardCheckInfo[];
 } {
@@ -60,9 +56,7 @@ export function parseGuardState(raw: unknown): {
   return { lastRunAt: numOrNull(r.lastRunAt), checks };
 }
 
-// ------------------------------------------------------------
-// events.jsonl の行列を解析する (壊れた行は読み飛ばす)。新しい順で返す。
-// ------------------------------------------------------------
+// 📌 events.jsonl の行列を解析する (壊れた行は読み飛ばす)。新しい順で返す。
 export function parseGuardEvents(lines: string[]): GuardEventInfo[] {
   const events: GuardEventInfo[] = [];
   for (const line of lines) {
@@ -80,9 +74,7 @@ export function parseGuardEvents(lines: string[]): GuardEventInfo[] {
         message: typeof e.message === "string" ? e.message.slice(0, 1000) : "",
         dryRun: e.dryRun === true,
       });
-    // ------------------
-    // 壊れた行は無視
-    // ------------------
+    // 📌 壊れた行は無視
     } catch { }
   }
   return events.sort((a, b) => b.at - a.at);
@@ -118,9 +110,7 @@ function readFromDir(dir: string, now: number): GuardStatus | { corrupt: string 
   let events: GuardEventInfo[] = [];
   if (hasEvents) {
     try { events = parseGuardEvents(readLastLines(eventsPath, EVENT_TAIL_LINES)); }
-    // ------------------------------------------
-    // events だけ読めなくても state 表示は続ける
-    // ------------------------------------------
+    // 🎨 events だけ読めなくても state 表示は続ける
     catch { }
   }
   const counts = {
@@ -153,9 +143,7 @@ function readFromDir(dir: string, now: number): GuardStatus | { corrupt: string 
   };
 }
 
-// ------------------------------------------------------------
-// summary (SSE peers) から頻繁に呼ばれるため短時間キャッシュする
-// ------------------------------------------------------------
+// 🕐 summary (SSE peers) から頻繁に呼ばれるため短時間キャッシュする
 let cache: { key: string; at: number; value: GuardStatus } | null = null;
 
 export function readGuardStatus(config: PortalConfig, now = Date.now()): GuardStatus {
@@ -171,9 +159,7 @@ export function readGuardStatus(config: PortalConfig, now = Date.now()): GuardSt
   } else if (primary) {
     status = primary;
   } else {
-    // ------------------------------------------------------------
-    // 本番側が不在: dry-run 出力先があればそちらを dry-run として表示する
-    // ------------------------------------------------------------
+    // 🎨 本番側が不在: dry-run 出力先があればそちらを dry-run として表示する
     const dry = g.dryRunStateDir ? readFromDir(g.dryRunStateDir, now) : null;
     if (dry && !("corrupt" in dry)) {
       status = { ...dry, dryRun: true, degraded: true };
@@ -190,9 +176,7 @@ export function readGuardStatus(config: PortalConfig, now = Date.now()): GuardSt
     }
   }
   if (g.dryRun) status = { ...status, dryRun: true };
-  // ------------------------------------------------------------
-  // 鮮度: 最終実行が古ければ stale として劣化表示 (異常状態は上書きしない)
-  // ------------------------------------------------------------
+  // 🎨 鮮度: 最終実行が古ければ stale として劣化表示 (異常状態は上書きしない)
   if (
     status.state === "ok" && status.lastRunAt !== null &&
     g.staleAfterSec > 0 && now - status.lastRunAt > g.staleAfterSec * 1000
@@ -212,9 +196,7 @@ export function guardSummary(status: GuardStatus): GuardSummary | null {
   };
 }
 
-// ------------------------------------------------------------
-// guard イベントを期間で取得する (タイムライン用)。読めなければ空+エラー文字列。
-// ------------------------------------------------------------
+// ⚠️ guard イベントを期間で取得する (タイムライン用)。読めなければ空+エラー文字列。
 export function guardEventsInRange(
   config: PortalConfig, from: number, to: number, limit = 500,
 ): { events: GuardEventInfo[]; error?: string } {
@@ -224,9 +206,7 @@ export function guardEventsInRange(
   const paths = dirs.map((d) => join(d, "events.jsonl")).filter((p) => existsSync(p));
   if (paths.length === 0) return { events: [], error: "guard イベントファイルがありません" };
   try {
-    // ------------------------------------------------------------
-    // 本番と dry-run 専用出力の両方を読む (dry-run 中は後者にだけイベントがある)
-    // ------------------------------------------------------------
+    // 🎯 本番と dry-run 専用出力の両方を読む (dry-run 中は後者にだけイベントがある)
     const all = paths.flatMap((p) => parseGuardEvents(readLastLines(p, 5000)));
     all.sort((a, b) => b.at - a.at);
     return { events: all.filter((e) => e.at >= from && e.at <= to).slice(0, limit) };
@@ -237,9 +217,7 @@ export function guardEventsInRange(
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
-// ------------------------------------------------------------
-// 全台の guard 状態をピア API 経由で集める (部分失敗は台ごとに表示)。
-// ------------------------------------------------------------
+// ⚠️ 全台の guard 状態をピア API 経由で集める (部分失敗は台ごとに表示)。
 export async function fetchGuardAll(
   config: PortalConfig, bindIp: string | null, fetchFn: FetchFn = fetch,
 ): Promise<GuardAllResponse> {

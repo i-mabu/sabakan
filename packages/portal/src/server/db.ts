@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// sqlite (bun:sqlite) の共通初期化。history / alerts / audit を同一 DB に置く。
-// ------------------------------------------------------------
+// 🗄️ sqlite (bun:sqlite) の共通初期化。history / alerts / audit を同一 DB に置く。
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";

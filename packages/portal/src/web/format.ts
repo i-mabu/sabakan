@@ -63,9 +63,7 @@ export function fmtRelative(ts: number | null | undefined, now = Date.now()): st
   return `${Math.floor(abs / 86400)}日${suffix}`;
 }
 
-// --------------------
-// パスの親ディレクトリ
-// --------------------
+// 📁 パスの親ディレクトリ
 export function parentPath(path: string): string {
   if (path === "/" || path === "") return "/";
   const trimmed = path.replace(/\/+$/, "");

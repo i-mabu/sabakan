@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// 操作監査ログ。状態変更操作を actor (Tailscale login or 送信元 IP) 付きで記録する。
-// ------------------------------------------------------------
+// 📨 操作監査ログ。状態変更操作を actor (Tailscale login or 送信元 IP) 付きで記録する。
 import type { Database } from "bun:sqlite";
 import type { AuditEntry, AuditResponse } from "../shared/types";
 

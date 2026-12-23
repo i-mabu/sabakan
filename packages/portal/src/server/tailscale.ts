@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// tailscale status --json の解析。CLI が無ければ available=false で劣化動作。
-// ------------------------------------------------------------
+// 📌 tailscale status --json の解析。CLI が無ければ available=false で劣化動作。
 import type { TailscalePeer, TailscaleResponse } from "../shared/types";
 import { runCommand, which } from "./exec";
 
@@ -46,9 +44,7 @@ export async function getTailscaleStatus(): Promise<TailscaleResponse> {
   }
 }
 
-// ------------------------------------------------------
-// `tailscale ip -4` で自台 IP を検出する (失敗時 null)。
-// ------------------------------------------------------
+// ⚠️ `tailscale ip -4` で自台 IP を検出する (失敗時 null)。
 export async function detectTailscaleIp(timeoutMs = 2000): Promise<string | null> {
   if (!which("tailscale")) return null;
   const res = await runCommand(["tailscale", "ip", "-4"], { timeoutMs });

@@ -1,27 +1,27 @@
-# sabakan-portal v2 systemd ユニット（移行期間の並行稼働用、ポート 8801）
+# 💡 sabakan-portal v2 systemd ユニット（移行期間の並行稼働用、ポート 8801）
 #
-# 旧版（sabakan-portal.service、8800）と並行して新版を 8801 で動かし、
+# 💡 旧版（sabakan-portal.service、8800）と並行して新版を 8801 で動かし、
 # ホストごとに確認してから 8800 へ切り替えるためのユニット。移行完了後は停止・無効化すること。
 # 手順は DESIGN.md「移行 / ロールバック」と docs/migration-checklist.md を参照。
 #
-# 配置先: /etc/systemd/system/sabakan-portal.service
+# 💡 配置先: /etc/systemd/system/sabakan-portal.service
 # 前提は deploy/sabakan-portal.service と同じ（バイナリ・設定・env）。
 # 設定ファイルは本番用と共有し、ポートとデータ置き場所だけを環境変数で上書きする。
 #
-# セキュリティ注意（本番用ユニットと同じ）:
+# 🔐 セキュリティ注意（本番用ユニットと同じ）:
 # - 本ツールには認証が無く、信頼できるネットワーク内専用である。
 #   既定の bind は 127.0.0.1。Tailscale 内運用時は設定ファイルで
 #   bind = "auto"（明示 opt-in）にするか Tailscale Serve 経由とし、
 #   公開ネットワークに直接晒さないこと。
-# - 危険な機能（ターミナル・ファイル書き込み・サービス操作・再起動）は
+# ⚠️ - 危険な機能（ターミナル・ファイル書き込み・サービス操作・再起動）は
 #   すべて既定で無効。必要なものだけを設定ファイルの [features] で有効化すること
 #   （環境変数 SABAKAN_PORTAL_ENABLE_* でも可）。デプロイは deployTargets 設定が opt-in。
-# - User=root は上記機能をフルに使う場合の前提。不要なら一般ユーザーに変更すること。
+# 👤 - User=root は上記機能をフルに使う場合の前提。不要なら一般ユーザーに変更すること。
 #
-# 注意:
+# ⚠️ 注意:
 # - 旧版と同時に「デプロイ反映」「サービス操作」「再起動」を両方から行わないこと。
 #   特にデプロイ用データは deployDir を分けてあるが、反映先は同一のため競合する。
-# - アラート通知（SABAKAN_PORTAL_WEBHOOK_URL）はこの並行インスタンスからも送信される。
+# 📨 - アラート通知（SABAKAN_PORTAL_WEBHOOK_URL）はこの並行インスタンスからも送信される。
 #   本番切替後は本ユニットを止めること（通知の二重送信防止）。
 
 [Unit]
@@ -30,7 +30,7 @@ After=network-online.target tailscaled.service
 Wants=network-online.target
 
 [Service]
-# root 実行（features で有効化したターミナル・ファイル操作・サービス操作・再起動に必要）。
+# 📁 root 実行（features で有効化したターミナル・ファイル操作・サービス操作・再起動に必要）。
 # 不要な場合は一般ユーザーに変更すること。
 User=root
 WorkingDirectory=/
@@ -38,7 +38,7 @@ ExecStart=/usr/local/bin/sabakan-portal
 
 Environment=SABAKAN_PORTAL_CONFIG=/etc/sabakan/portal.toml
 EnvironmentFile=-/etc/sabakan/portal.env
-# 並行稼働用の上書き: 旧版 8800 と競合しないポートと、独立したデータ置き場所。
+# 💡 並行稼働用の上書き: 旧版 8800 と競合しないポートと、独立したデータ置き場所。
 Environment=SABAKAN_PORTAL_PORT=8801
 Environment=SABAKAN_PORTAL_DATA_DIR=/var/lib/sabakan/portal-parallel
 Environment=SABAKAN_PORTAL_DEPLOY_DIR=/var/lib/sabakan/portal-parallel/deploy

@@ -1,10 +1,8 @@
-// ------------------------------------------------------------
-// Web Push (VAPID + RFC 8291 aes128gcm)。外部依存なしで WebCrypto のみで実装する。
+// 🌐 Web Push (VAPID + RFC 8291 aes128gcm)。外部依存なしで WebCrypto のみで実装する。
 // - VAPID 鍵は各台ローカル生成。秘密鍵は環境変数 (SABAKAN_PORTAL_VAPID_PRIVATE_KEY /
 // SABAKAN_PORTAL_VAPID_PUBLIC_KEY) か dataDir/vapid.json (0600) のみに置き、API では返さない。
 // - 購読は features.push の opt-in 時のみ受け付ける。購読先は sqlite に保存する。
 // - ブラウザ側は Secure Context (HTTPS / localhost) が必須。詳細は README 参照。
-// ------------------------------------------------------------
 import type { Database } from "bun:sqlite";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,9 +20,7 @@ export function b64urlDecode(s: string): Buffer {
   return Buffer.from(s, "base64url");
 }
 
-// ---------------------------------------------------
-// 購読オブジェクトを検証して正規化する (不正は 400)。
-// ---------------------------------------------------
+// 🧪 購読オブジェクトを検証して正規化する (不正は 400)。
 export function validateSubscription(raw: unknown): PushSubscription {
   if (typeof raw !== "object" || raw === null) throw new HttpError(400, "購読情報が必要です");
   const sub = raw as Record<string, unknown>;
@@ -49,13 +45,9 @@ export function validateSubscription(raw: unknown): PushSubscription {
   return { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
 }
 
-// ------------------
-// VAPID 鍵
-// ------------------
+// 🌐 VAPID 鍵
 
-// ------------------------------
-// base64url (公開=65B, 秘密=32B)
-// ------------------------------
+// 🔐 base64url (公開=65B, 秘密=32B)
 export interface VapidKeys { publicKey: string; privateKey: string }
 
 export async function generateVapidKeys(): Promise<VapidKeys> {
@@ -86,9 +78,7 @@ async function importVapidPrivate(keys: VapidKeys): Promise<CryptoKey> {
   }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
 }
 
-// ---------------------------------------------------------
-// VAPID JWT (ES256) を作る。aud は購読 endpoint の origin。
-// ---------------------------------------------------------
+// 🌐 VAPID JWT (ES256) を作る。aud は購読 endpoint の origin。
 export async function vapidJwt(keys: VapidKeys, audience: string, subject: string): Promise<string> {
   const header = b64urlEncode(Buffer.from(JSON.stringify({ typ: "JWT", alg: "ES256" })));
   const payload = b64urlEncode(Buffer.from(JSON.stringify({
@@ -104,9 +94,7 @@ export async function vapidJwt(keys: VapidKeys, audience: string, subject: strin
   return `${signingInput}.${b64urlEncode(new Uint8Array(sig))}`;
 }
 
-// -------------------------------------
-// RFC 8291 ペイロード暗号化 (aes128gcm)
-// -------------------------------------
+// 🔐 RFC 8291 ペイロード暗号化 (aes128gcm)
 
 async function hkdf(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, len: number): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey("raw", ikm as BufferSource, "HKDF", false, ["deriveBits"]);
@@ -147,9 +135,7 @@ export async function encryptPushPayload(
   const cek = await hkdf(ikm, salt, Buffer.from("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdf(ikm, salt, Buffer.from("Content-Encoding: nonce\0"), 12);
   const aesKey = await crypto.subtle.importKey("raw", cek as BufferSource, "AES-GCM", false, ["encrypt"]);
-  // ---------------------------------------------
-  // 最終レコードの区切り 0x02 を付ける (RFC 8188)
-  // ---------------------------------------------
+  // 📌 最終レコードの区切り 0x02 を付ける (RFC 8188)
   const plaintext = concat(payload, new Uint8Array([0x02]));
   const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
     { name: "AES-GCM", iv: nonce as BufferSource }, aesKey, plaintext as BufferSource,
@@ -159,9 +145,7 @@ export async function encryptPushPayload(
   return concat(salt, rs, new Uint8Array([asPublic.length]), asPublic, ciphertext);
 }
 
-// ------------------
-// 購読ストア + 送信
-// ------------------
+// 📨 購読ストア + 送信
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -197,9 +181,7 @@ export class PushManager {
       const generated = await generateVapidKeys();
       mkdirSync(this.config.dataDir, { recursive: true });
       writeFileSync(keyPath, JSON.stringify(generated, null, 1), { mode: 0o600 });
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { chmodSync(keyPath, 0o600); } catch { }
       this.keys = generated;
       return generated;
@@ -224,9 +206,7 @@ export class PushManager {
 
   async subscribe(raw: unknown): Promise<number> {
     const sub = validateSubscription(raw);
-    // ------------------------------------------
-    // 鍵が用意できない状態で購読だけ受け付けない
-    // ------------------------------------------
+    // 🔄 鍵が用意できない状態で購読だけ受け付けない
     await this.ensureKeys();
     this.db.query(
       `INSERT INTO push_subscriptions (endpoint, p256dh, auth, created_at) VALUES (?,?,?,?)
@@ -248,9 +228,7 @@ export class PushManager {
     return rows.map((r) => ({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }));
   }
 
-  // -----------------------------------------------------
-  // 全購読へ送信する。失効 (404/410) した購読は削除する。
-  // -----------------------------------------------------
+  // 📨 全購読へ送信する。失効 (404/410) した購読は削除する。
   async send(payload: { title: string; body: string; url?: string }): Promise<{ sent: number; failed: number }> {
     if (!this.config.features.push) return { sent: 0, failed: 0 };
     const subs = this.list();

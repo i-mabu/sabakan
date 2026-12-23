@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// Webhook 通知: HTTP ステータス確認・リトライ・永続キュー・ボード PATCH。
+// 🧪 Webhook 通知: HTTP ステータス確認・リトライ・永続キュー・ボード PATCH。
 // 送信失敗は例外にせず結果として返し、呼び出し側がキューへ積む。
-// ------------------------------------------------------------
 import type { GuardConfig, QueuedDelivery } from "./types.ts";
 
 export interface SendResult {
@@ -72,9 +70,7 @@ export function buildBoardPayload(cfg: GuardConfig, lines: string[], severity: A
 }
 
 export function buildPublicPayload(cfg: GuardConfig, content: string): string {
-  // ---------------------------------------------------------
-  // 利用者向けお知らせは Discord Webhook の平文投稿を想定する
-  // ---------------------------------------------------------
+  // 🤖 利用者向けお知らせは Discord Webhook の平文投稿を想定する
   return JSON.stringify({ content: truncate(content, 2000) });
 }
 
@@ -85,9 +81,7 @@ export class Notifier {
     private timeoutMs = 10_000,
   ) {}
 
-  // ------------------------------------------------------------
-  // 1回だけ送る。HTTP エラーは ok:false (429 は retryAfterMs 付き)
-  // ------------------------------------------------------------
+  // ⚠️ 1回だけ送る。HTTP エラーは ok:false (429 は retryAfterMs 付き)
   async sendOnce(url: string, method: "POST" | "PATCH", body: string): Promise<SendResult> {
     try {
       const res = await this.fetchFn(url, {
@@ -114,9 +108,7 @@ export class Notifier {
         const j = JSON.parse(text) as { id?: string };
         if (typeof j.id === "string") messageId = j.id;
       } catch {
-        // ------------------
-        // 204 等で本文なし
-        // ------------------
+        // 📌 204 等で本文なし
       }
       return { ok: true, status: res.status, messageId };
     } catch (e) {
@@ -124,9 +116,7 @@ export class Notifier {
     }
   }
 
-  // ------------------------------------------------------------
-  // その場で最大 attempts 回までリトライする (指数バックオフ + 429 の指示尊重)
-  // ------------------------------------------------------------
+  // 📌 その場で最大 attempts 回までリトライする (指数バックオフ + 429 の指示尊重)
   async sendWithRetry(
     url: string,
     method: "POST" | "PATCH",
@@ -137,9 +127,7 @@ export class Notifier {
     for (let i = 0; i < attempts; i++) {
       last = await this.sendOnce(url, method, body);
       if (last.ok) return last;
-      // ----------------------------------
-      // 4xx (429以外) は再送しても直らない
-      // ----------------------------------
+      // 📌 4xx (429以外) は再送しても直らない
       if (last.status !== undefined && last.status >= 400 && last.status < 500 && last.status !== 429)
         return last;
       if (i < attempts - 1) await this.sleep(last.retryAfterMs ?? Math.min(8000, 500 * 2 ** i));
@@ -152,18 +140,14 @@ const QUEUE_MAX_AGE_MS = 24 * 3600 * 1000;
 const QUEUE_MAX_ATTEMPTS = 20;
 const QUEUE_MAX_ITEMS = 100;
 
-// -----------------------------------------------------------
-// 失敗した配送をキューへ積む (上限超過分は古いものから捨てる)
-// -----------------------------------------------------------
+// ⚠️ 失敗した配送をキューへ積む (上限超過分は古いものから捨てる)
 export function enqueue(queue: QueuedDelivery[], item: Omit<QueuedDelivery, "id" | "attempts">): void {
   queue.push({ ...item, id: `${item.createdAt}-${Math.random().toString(36).slice(2, 8)}`, attempts: 0 });
   while (queue.length > QUEUE_MAX_ITEMS) queue.shift();
 }
 
-// ------------------------------------------------------------
-// キュー内の期限到来分を再送する。
+// 🕐 キュー内の期限到来分を再送する。
 // ボード配送は最新化のため、成功時に messageId を返して呼び出し側が状態へ反映する。
-// ------------------------------------------------------------
 export async function flushQueue(
   queue: QueuedDelivery[],
   notifier: Notifier,

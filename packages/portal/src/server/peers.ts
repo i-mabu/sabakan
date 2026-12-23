@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// 横断表示 (peers)。自台はローカル生成、他台は /api/v2/summary を並行取得する。
+// 🌐 横断表示 (peers)。自台はローカル生成、他台は /api/v2/summary を並行取得する。
 // 旧版 (v1) 互換: summary が 404 なら /api/status にフォールバックして mem/disk を拾う。
-// ------------------------------------------------------------
 import type { GuardSummary, PeerConfig, PeersResponse, Summary, SystemStatus } from "../shared/types";
 import type { PortalConfig } from "./config";
 
@@ -57,9 +55,7 @@ async function fetchPeer(peer: PeerConfig, fetchFn: FetchFn): Promise<Summary> {
   try {
     const res = await fetchFn(`${base}/api/v2/summary`, { signal: AbortSignal.timeout(3000) });
     if (res.status === 404) {
-      // ------------------
-      // 旧版フォールバック
-      // ------------------
+      // 📌 旧版フォールバック
       const old = await fetchFn(`${base}/api/status`, { signal: AbortSignal.timeout(3000) });
       if (!old.ok) return emptySummary(peer, `HTTP ${old.status}`);
       const s = (await old.json()) as Record<string, any>;
@@ -98,9 +94,7 @@ export async function fetchPeers(
   localSummary: () => Promise<Summary>,
   fetchFn: FetchFn = fetch,
 ): Promise<PeersResponse> {
-  // --------------------------------------------
-  // peers 未設定 (単一台運用) では自台のみを返す
-  // --------------------------------------------
+  // ⚙️ peers 未設定 (単一台運用) では自台のみを返す
   if (config.peers.length === 0) {
     return { peers: [await localSummary()], checkedAt: Date.now() };
   }

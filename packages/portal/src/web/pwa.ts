@@ -1,17 +1,13 @@
-// ------------------------------------------------------------
-// PWA: Service Worker 登録 / ホーム画面追加 / Web Push 購読ヘルパー。
+// 🎨 PWA: Service Worker 登録 / ホーム画面追加 / Web Push 購読ヘルパー。
 // Push と SW は Secure Context (HTTPS または localhost) が必須。
 // tailnet 内 HTTP (http://host:8800) では使えないため、UI で制約を明示する。
-// ------------------------------------------------------------
 import { apiGet, apiPost } from "./api";
 import type { PushStatusResponse } from "../shared/types";
 
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD) return;
   if (!("serviceWorker" in navigator)) return;
-  // -------------------------------------
-  // HTTP では登録できない (UI に制約表示)
-  // -------------------------------------
+  // 🌐 HTTP では登録できない (UI に制約表示)
   if (!window.isSecureContext) return;
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch((e) => {
@@ -77,9 +73,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return reg.pushManager.getSubscription();
 }
 
-// -----------------------------------------------
-// opt-in 購読: 通知許可 → 購読 → サーバーへ保存。
-// -----------------------------------------------
+// 📁 opt-in 購読: 通知許可 → 購読 → サーバーへ保存。
 export async function subscribePush(): Promise<void> {
   const support = pushSupport();
   if (!support.supported) throw new Error(support.reason);

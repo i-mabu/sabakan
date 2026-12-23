@@ -1,6 +1,4 @@
-// ---------------------------------------------------------
-// HTTP ルーティング・静的配信・本文上限・セキュリティ適用。
-// ---------------------------------------------------------
+// 🔐 HTTP ルーティング・静的配信・本文上限・セキュリティ適用。
 import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { hostname } from "node:os";
@@ -56,9 +54,7 @@ function hostContext(ctx: PortalContext): HostContext {
   return { bindIp: ctx.bindIp, configName: ctx.config.name, allowedHosts: ctx.config.allowedHosts };
 }
 
-// ------------------------------------------------------------
-// Content-Length 事前チェック + 実受信カウントで上限を強制しながら読む。
-// ------------------------------------------------------------
+// 📌 Content-Length 事前チェック + 実受信カウントで上限を強制しながら読む。
 async function readBodyLimited(req: Request, limit: number): Promise<Buffer> {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > limit) throw new HttpError(413, `本文が大きすぎます (上限 ${Math.floor(limit / 1048576)}MiB)`);
@@ -73,9 +69,7 @@ async function readBodyLimited(req: Request, limit: number): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-// ------------------------------------------------------------
-// アップロードを一時ファイルへ流し込む (実受信でも上限で打ち切る)。
-// ------------------------------------------------------------
+// 📁 アップロードを一時ファイルへ流し込む (実受信でも上限で打ち切る)。
 async function streamBodyToFile(req: Request, destPath: string, limit: number): Promise<number> {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > limit) throw new HttpError(413, `大きすぎます (上限 ${Math.floor(limit / 1048576)}MiB)`);
@@ -123,9 +117,7 @@ function checkRawUploadContentType(req: Request): void {
   if (!allowed.includes(ct)) throw new HttpError(415, "raw アップロードの Content-Type が不正です");
 }
 
-// -------------------------------------------------------
-// 静的配信 (埋め込みアセット → web-dist → プレースホルダ)
-// -------------------------------------------------------
+// 📨 静的配信 (埋め込みアセット → web-dist → プレースホルダ)
 
 const PLACEHOLDER_HTML = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <title>sabakan v${VERSION}</title></head><body>
@@ -157,9 +149,7 @@ function serveStatic(ctx: PortalContext, req: Request, pathname: string): Respon
   if (segments.some((s) => s === "..")) return errorResponse(403, "不正なパスです");
   const key = segments.length ? segments.join("/") : "index.html";
 
-  // -------------------
-  // 1) 埋め込みアセット
-  // -------------------
+  // 📌 1) 埋め込みアセット
   const embedded = ctx.assets[key];
   if (embedded !== undefined) {
     let cached = assetCache.get(key);
@@ -171,9 +161,7 @@ function serveStatic(ctx: PortalContext, req: Request, pathname: string): Respon
     return serveBytes(req, key, cached.body);
   }
 
-  // --------------------------------------------------------
-  // 2) web-dist ディレクトリ (realpath で配信ルート内に限定)
-  // --------------------------------------------------------
+  // 📁 2) web-dist ディレクトリ (realpath で配信ルート内に限定)
   if (existsSync(ctx.webDistDir)) {
     try {
       const distReal = realpathSync(ctx.webDistDir);
@@ -185,15 +173,11 @@ function serveStatic(ctx: PortalContext, req: Request, pathname: string): Respon
         }
         return serveBytes(req, key, readFileSync(real));
       }
-    // --------------------
-    // SPA フォールバックへ
-    // --------------------
+    // 📌 SPA フォールバックへ
     } catch { }
   }
 
-  // ------------------------------------------------------------
-  // アセットらしきパスが無ければ 404、それ以外は SPA フォールバック
-  // ------------------------------------------------------------
+  // 📁 アセットらしきパスが無ければ 404、それ以外は SPA フォールバック
   if (key.startsWith("assets/") || extname(key)) return errorResponse(404, "見つかりません");
   return serveIndex(ctx, req);
 }
@@ -207,9 +191,7 @@ function serveIndex(ctx: PortalContext, req: Request): Response {
       const distReal = realpathSync(ctx.webDistDir);
       const real = realpathSync(indexPath);
       if (real.startsWith(distReal + "/")) return serveBytes(req, "index.html", readFileSync(real));
-    // ------------------
-    // プレースホルダへ
-    // ------------------
+    // 📌 プレースホルダへ
     } catch { }
   }
   const headers = applySecurityHeaders(new Headers({
@@ -218,9 +200,7 @@ function serveIndex(ctx: PortalContext, req: Request): Response {
   return new Response(PLACEHOLDER_HTML, { headers });
 }
 
-// ------------------
-// ルーティング
-// ------------------
+// 🧭 ルーティング
 
 export interface FetchServer {
   requestIP(req: Request): { address: string } | null;
@@ -237,16 +217,12 @@ export function createFetchHandler(ctx: PortalContext) {
     const remoteIp = server.requestIP(req)?.address ?? null;
     const actor = actorOf(req.headers, remoteIp);
 
-    // ----------------------------------------
-    // ヘルスチェックは Host チェック免除・軽量
-    // ----------------------------------------
+    // 🩺 ヘルスチェックは Host チェック免除・軽量
     if (path === "/healthz" && method === "GET") {
       return jsonResponse({ ok: true, version: VERSION, uptimeSec: Math.floor((Date.now() - ctx.startedAt) / 1000) });
     }
 
-    // -------------------------------------------------
-    // セキュリティ (全 API / WS / SSE / 静的配信に適用)
-    // -------------------------------------------------
+    // 🔐 セキュリティ (全 API / WS / SSE / 静的配信に適用)
     const hctx = hostContext(ctx);
     for (const check of [
       checkHost(req.headers, hctx),
@@ -262,9 +238,7 @@ export function createFetchHandler(ctx: PortalContext) {
     }
 
     const audit = (action: string, detail: string, ok: boolean) => ctx.audit.record(actor, action, detail, ok);
-    // ----------------------------------
-    // 状態変更操作を監査付きで実行する。
-    // ----------------------------------
+    // 🔄 状態変更操作を監査付きで実行する。
     const audited = async <T>(action: string, detail: string, fn: () => Promise<T> | T): Promise<T> => {
       try {
         const result = await fn();
@@ -276,18 +250,14 @@ export function createFetchHandler(ctx: PortalContext) {
       }
     };
 
-    // -------------------------------------------------
-    // 危険機能が無効な場合の 403 (有効化方法を案内する)
-    // -------------------------------------------------
+    // ⚠️ 危険機能が無効な場合の 403 (有効化方法を案内する)
     const featureDisabled = (label: string, tomlKey: string, envKey: string) =>
       errorResponse(403,
         `${label}は無効です。有効化するには設定ファイルの [features] で ${tomlKey}=true を指定するか、` +
         `環境変数 ${envKey}=1 を設定して再起動してください`);
 
     try {
-      // --------------------
-      // WebSocket ターミナル
-      // --------------------
+      // 📌 WebSocket ターミナル
       if (path === "/ws/terminal") {
         if (!config.features.terminal) {
           return featureDisabled("ターミナル", "terminal", "SABAKAN_PORTAL_ENABLE_TERMINAL");
@@ -300,9 +270,7 @@ export function createFetchHandler(ctx: PortalContext) {
       }
       if (path.startsWith("/ws/")) return errorResponse(404, "見つかりません");
 
-      // ------------------
-      // API
-      // ------------------
+      // 🌐 API
       if (path.startsWith("/api/v2/") || path === "/api/v2") {
         const route = `${method} ${path}`;
         switch (route) {
@@ -685,27 +653,19 @@ export function createFetchHandler(ctx: PortalContext) {
       }
       if (path.startsWith("/api/")) return errorResponse(404, "見つかりません");
 
-      // ------------------------------------------------------
-      // 更新アーティファクト配布 (読み取り専用、GET/HEAD のみ)
-      // ------------------------------------------------------
+      // 📌 更新アーティファクト配布 (読み取り専用、GET/HEAD のみ)
       if (path === "/updates" || path.startsWith("/updates/")) {
         if (method !== "GET" && method !== "HEAD") {
           return errorResponse(405, "GET / HEAD のみ許可されています");
         }
-        // ------------------------------------------------------------
-        // URL 正規化で消える %2e%2e 等の脱出試行も検出するため生パスを渡す
-        // ------------------------------------------------------------
+        // 📁 URL 正規化で消える %2e%2e 等の脱出試行も検出するため生パスを渡す
         const rawPath = req.url.replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "/";
         return serveUpdateArtifact(config, req, rawPath);
       }
 
-      // -----------------------------
-      // 静的配信 / SPA フォールバック
-      // -----------------------------
+      // 📨 静的配信 / SPA フォールバック
       if (method === "GET") {
-        // ------------------------------------------------------------
-        // URL 正規化で消える %2e%2e 等の脱出試行も検出するため生パスを渡す
-        // ------------------------------------------------------------
+        // 📁 URL 正規化で消える %2e%2e 等の脱出試行も検出するため生パスを渡す
         const rawPath = req.url.replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "/";
         return serveStatic(ctx, req, rawPath);
       }

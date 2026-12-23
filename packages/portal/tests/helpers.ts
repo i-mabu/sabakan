@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// テスト用ヘルパ: 最小 ZIP ビルダ (store / deflate, symlink 属性対応)
-// ------------------------------------------------------------
+// 🧪 テスト用ヘルパ: 最小 ZIP ビルダ (store / deflate, symlink 属性対応)
 import { deflateRawSync } from "node:zlib";
 
 const CRC_TABLE = (() => {
@@ -41,9 +39,7 @@ export function makeZip(entries: ZipTestEntry[]): Buffer {
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
-    // ------------------
-    // UTF-8 flag
-    // ------------------
+    // 📌 UTF-8 flag
     local.writeUInt16LE(0x800, 6);
     local.writeUInt16LE(method, 8);
     local.writeUInt32LE(crc, 14);

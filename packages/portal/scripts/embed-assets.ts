@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// web-dist/ を走査して src/server/assets.generated.ts (base64 マップ) を生成する。
+// 🗺️ web-dist/ を走査して src/server/assets.generated.ts (base64 マップ) を生成する。
 // web-dist が無ければ空マップを生成する (サーバーはプレースホルダを配信する)。
-// ------------------------------------------------------------
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 

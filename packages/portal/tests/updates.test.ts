@@ -1,6 +1,4 @@
-// ---------------------------------------------------------
-// 更新アーティファクト配布 (/updates/<filename>) のテスト。
-// ---------------------------------------------------------
+// 🧪 更新アーティファクト配布 (/updates/<filename>) のテスト。
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

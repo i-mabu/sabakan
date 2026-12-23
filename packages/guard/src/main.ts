@@ -1,11 +1,9 @@
 #!/usr/bin/env bun
-// ------------------------------------------------------------
-// sabakan-guard CLI
+// 📌 sabakan-guard CLI
 // sabakan-guard run [--config guard.toml] [--dry-run] [--fail-on-incident]
 // sabakan-guard validate [--config guard.toml]
 // sabakan-guard status [--config guard.toml]
 // sabakan-guard import-legacy --from <旧配置ディレクトリ> [--config guard.toml]
-// ------------------------------------------------------------
 import { ConfigError, loadConfig } from "./config.ts";
 import { runGuard } from "./engine.ts";
 import { Notifier } from "./notify.ts";
@@ -76,9 +74,7 @@ async function main(): Promise<number> {
   }
 
   if (cmd === "status") {
-    // ---------------------------------------------------------
-    // --dry-run 指定時は dry-run 専用出力先があればそちらを読む
-    // ---------------------------------------------------------
+    // 📌 --dry-run 指定時は dry-run 専用出力先があればそちらを読む
     const dir = cfg.dryRun && cfg.dryRunStateDir ? cfg.dryRunStateDir : cfg.stateDir;
     const state = new StateStore(dir).load((m) => console.warn(m), { readOnly: true });
     console.log(

@@ -1,8 +1,6 @@
-// ------------------------------------------------------------
-// Web ターミナル: Bun.Terminal (PTY) で bash -l を起動する。
+// 🚀 Web ターミナル: Bun.Terminal (PTY) で bash -l を起動する。
 // クライアント→サーバー: binary=入力バイト、text=JSON {type:"resize",cols,rows} | {type:"input",data}
 // サーバー→クライアント: binary=出力、text=JSON {type:"exit",code}
-// ------------------------------------------------------------
 import { accessSync, constants, statSync } from "node:fs";
 import { which } from "./exec";
 
@@ -25,9 +23,7 @@ export function chooseCwd(env: Record<string, string | undefined> = process.env)
         accessSync(home, constants.R_OK | constants.X_OK);
         return home;
       }
-    // ------------------
-    // フォールバック
-    // ------------------
+    // 📌 フォールバック
     } catch { }
   }
   return "/";
@@ -48,9 +44,7 @@ export class TerminalManager {
     const terminal = new Bun.Terminal({
       cols: 80, rows: 24, name: "xterm-256color",
       data: (_term, data) => {
-        // ------------------
-        // 切断済み
-        // ------------------
+        // 📌 切断済み
         try { ws.send(data); } catch { }
       },
     });
@@ -63,16 +57,12 @@ export class TerminalManager {
       });
     } catch (e) {
       console.error("[portal] terminal spawn failed:", e);
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { terminal.close(); } catch { }
       try {
         ws.send(JSON.stringify({ type: "exit", code: 1 }));
         ws.close();
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       } catch { }
       return;
     }
@@ -81,17 +71,11 @@ export class TerminalManager {
     proc.exited.then((code) => {
       if (session.closed) return;
       session.closed = true;
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { ws.send(JSON.stringify({ type: "exit", code })); } catch { }
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { ws.close(); } catch { }
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { terminal.close(); } catch { }
       this.sessions.delete(ws);
     }).catch(() => { /* ignore */ });
@@ -113,9 +97,7 @@ export class TerminalManager {
         session.terminal.write(parsed.data);
       }
     } catch {
-      // ------------------------------------------------------------
-      // 不正な制御メッセージは無視して接続を維持する (現行の struct.error 落ち対策)
-      // ------------------------------------------------------------
+      // 🌐 不正な制御メッセージは無視して接続を維持する (現行の struct.error 落ち対策)
     }
   }
 
@@ -124,22 +106,16 @@ export class TerminalManager {
     if (!session) return;
     this.sessions.delete(ws);
     session.closed = true;
-    // ------------------
-    // ignore
-    // ------------------
+    // 📌 ignore
     try { session.proc.kill(); } catch { }
-    // ------------------
-    // ignore
-    // ------------------
+    // 📌 ignore
     try { session.terminal.close(); } catch { }
   }
 
   closeAll(): void {
     for (const ws of [...this.sessions.keys()]) {
       this.close(ws);
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { ws.close(); } catch { }
     }
   }

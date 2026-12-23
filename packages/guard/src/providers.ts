@@ -1,8 +1,6 @@
-// ------------------------------------------------------------
-// 外部コマンド・ファイルシステムへのアクセス層。
+// 📁 外部コマンド・ファイルシステムへのアクセス層。
 // 取得失敗は例外ではなく { ok: false } として返し、
 // 「取得失敗 (unknown)」と「正常 / 異常」を呼び出し側で区別できるようにする。
-// ------------------------------------------------------------
 import { existsSync, readFileSync, statSync, statfsSync, truncateSync, openSync, readSync, writeSync, closeSync } from "node:fs";
 import { X509Certificate } from "node:crypto";
 import { isIP } from "node:net";
@@ -29,9 +27,7 @@ export function makeRunner(env: Record<string, string | undefined> = process.env
         try {
           proc.kill(9);
         } catch {
-          // ------------------
-          // 終了済み
-          // ------------------
+          // 🧹 終了済み
         }
       }, timeoutMs);
       try {
@@ -87,14 +83,12 @@ export function parsePm2List(stdout: string): Probe<Pm2Process[]> {
   }
 }
 
-// ------------------------------------------------------------
-// ss -tnp の出力から pid -> 確立済み接続のリモートポート一覧を作る。
+// 🌐 ss -tnp の出力から pid -> 確立済み接続のリモートポート一覧を作る。
 //
-// `ss -tnp state established` の出力には State 列が無く
+// 🔄 `ss -tnp state established` の出力には State 列が無く
 // 「Recv-Q Send-Q Local Peer Process」になる環境がある一方、
 // 状態フィルタ無しの `ss -tnp` では先頭に State 列 (ESTAB 等) が付く。
 // 両形式に対応し、State 列がある場合は ESTAB 以外を除外する。
-// ------------------------------------------------------------
 export function parseSs(stdout: string): Map<number, number[]> {
   const map = new Map<number, number[]>();
   for (const line of stdout.split("\n")) {
@@ -102,27 +96,19 @@ export function parseSs(stdout: string): Map<number, number[]> {
     if (cols.length < 4) continue;
     let peer: string;
     if (/^\d+$/.test(cols[0])) {
-      // ----------------------------------------------
-      // State 列なし: Recv-Q Send-Q Local Peer Process
-      // ----------------------------------------------
+      // 🔄 State 列なし: Recv-Q Send-Q Local Peer Process
       peer = cols[3] ?? "";
     } else if (cols[0] === "ESTAB") {
-      // ----------------------------------------------------
-      // State 列あり: State Recv-Q Send-Q Local Peer Process
-      // ----------------------------------------------------
+      // 🔄 State 列あり: State Recv-Q Send-Q Local Peer Process
       peer = cols[4] ?? "";
     } else {
-      // ------------------------------------------------
-      // ヘッダ行や ESTAB 以外の状態 (LISTEN 等) は対象外
-      // ------------------------------------------------
+      // 🔄 ヘッダ行や ESTAB 以外の状態 (LISTEN 等) は対象外
       continue;
     }
     const portMatch = peer.match(/:(\d+)$/);
     if (!portMatch) continue;
     const port = Number(portMatch[1]);
-    // ------------------------------------------------------------
-    // users:(("name",pid=1234,fd=10),("name",pid=5678,fd=11)) の全 pid が対象
-    // ------------------------------------------------------------
+    // 📌 users:(("name",pid=1234,fd=10),("name",pid=5678,fd=11)) の全 pid が対象
     for (const pidMatch of line.matchAll(/pid=(\d+)/g)) {
       const pid = Number(pidMatch[1]);
       const arr = map.get(pid) ?? [];
@@ -140,21 +126,15 @@ export interface ResourceUsage {
 }
 
 export interface CertificateInfo {
-  // -------------------
-  // 有効期限 (epoch ms)
-  // -------------------
+  // 🕐 有効期限 (epoch ms)
   notAfter: number;
-  // -----------------------------------
-  // 有効開始 (epoch ms、取得できた場合)
-  // -----------------------------------
+  // 🚀 有効開始 (epoch ms、取得できた場合)
   notBefore?: number;
   subject?: string;
   issuer?: string;
 }
 
-// ------------------------------------------------------------
-// PEM (複数証明書の場合は最も早く切れるもの) から期限を取り出す。
-// ------------------------------------------------------------
+// 🕐 PEM (複数証明書の場合は最も早く切れるもの) から期限を取り出す。
 export function certificateFromPem(pem: string): Probe<CertificateInfo> {
   const blocks = pem.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g);
   if (!blocks?.length) return { ok: false, error: "PEM 形式の証明書が見つかりません" };
@@ -172,9 +152,7 @@ export function certificateFromPem(pem: string): Probe<CertificateInfo> {
       };
       if (!best || info.notAfter < best.notAfter) best = info;
     } catch {
-      // ----------------------------
-      // 解析できないブロックは飛ばす
-      // ----------------------------
+      // 📌 解析できないブロックは飛ばす
     }
   }
   return best ? { ok: true, value: best } : { ok: false, error: "証明書を解析できません" };
@@ -195,14 +173,12 @@ export interface ListeningPort {
   pid?: number;
 }
 
-// ------------------------------------------------------------
-// ss の待ち受け一覧出力を解析する。
+// 📌 ss の待ち受け一覧出力を解析する。
 // 形式の揺れに対応する:
 // - `ss -tlnp`:        State Recv-Q Send-Q Local Peer Process
 // - `ss -tulnp`:       Netid State Recv-Q Send-Q Local Peer Process
 // - 状態フィルタ付き:  Recv-Q Send-Q Local Peer Process (State 列なし)
 // - UDP は State が UNCONN になる
-// ------------------------------------------------------------
 export function parseListeningPorts(
   stdout: string,
   defaultProtocol: "tcp" | "udp" = "tcp",
@@ -219,14 +195,10 @@ export function parseListeningPorts(
     if (cols[0] === "LISTEN" || cols[0] === "UNCONN") {
       cols = cols.slice(1);
     } else if (!/^\d+$/.test(cols[0])) {
-      // ------------------
-      // ヘッダ行など
-      // ------------------
+      // 📌 ヘッダ行など
       continue;
     }
-    // -----------------------------------------
-    // ここから Recv-Q Send-Q Local Peer Process
-    // -----------------------------------------
+    // 📌 ここから Recv-Q Send-Q Local Peer Process
     const local = cols[2] ?? "";
     const m = local.match(/^(.*):(\d+)$/);
     if (!m) continue;
@@ -249,35 +221,23 @@ export interface SystemdTimerInfo {
   loadState: string;
   activeState: string;
   subState: string;
-  // ---------------------
-  // タイマー自体の Result
-  // ---------------------
+  // 🕐 タイマー自体の Result
   result?: string;
-  // -------------------
-  // 起動先サービス unit
-  // -------------------
+  // 🚀 起動先サービス unit
   triggeredUnit?: string;
-  // ---------------------------------------
-  // 次回実行予定 (epoch ms、解析できた場合)
-  // ---------------------------------------
+  // 📌 次回実行予定 (epoch ms、解析できた場合)
   nextElapseAt?: number;
   nextElapseRaw?: string;
-  // -----------------------------------
-  // 最終起動 (epoch ms、解析できた場合)
-  // -----------------------------------
+  // 🚀 最終起動 (epoch ms、解析できた場合)
   lastTriggerAt?: number;
   lastTriggerRaw?: string;
-  // ----------------------------------------------------
-  // 起動先サービスの最終 Result (success / exit-code 等)
-  // ----------------------------------------------------
+  // 🚀 起動先サービスの最終 Result (success / exit-code 等)
   lastResult?: string;
   lastExecStatus?: number;
   lastExecExitAt?: number;
 }
 
-// ------------------------------------------------------------
-// `systemctl show unit1 unit2` の出力 (空行区切り、Id= を含む) を解析する。
-// ------------------------------------------------------------
+// 📌 `systemctl show unit1 unit2` の出力 (空行区切り、Id= を含む) を解析する。
 export function parseSystemctlShow(stdout: string): Map<string, Record<string, string>> {
   const map = new Map<string, Record<string, string>>();
   for (const block of stdout.split(/\n\s*\n/)) {
@@ -291,12 +251,10 @@ export function parseSystemctlShow(stdout: string): Map<string, Record<string, s
   return map;
 }
 
-// ------------------------------------------------------------
-// systemctl のタイムスタンプ文字列を epoch ms にする (解析できなければ undefined)。
+// 📌 systemctl のタイムスタンプ文字列を epoch ms にする (解析できなければ undefined)。
 // 形式: "n/a" / "0" / "@1700000000" / "Wed 2026-12-16 03:00:00 JST" / ISO 形式。
 // 人間可読形式のタイムゾーン略称は実行環境のローカル時刻として解釈する
 // (systemctl はローカル時刻で表示するため)。
-// ------------------------------------------------------------
 export function parseSystemdTimestamp(raw: string | undefined): number | undefined {
   if (!raw) return undefined;
   const s = raw.trim();
@@ -305,9 +263,7 @@ export function parseSystemdTimestamp(raw: string | undefined): number | undefin
   if (at) return Number(at[1]) * 1000;
   if (/^\d+$/.test(s)) {
     const n = Number(s);
-    // ----------------------------------------------
-    // マイクロ秒 epoch と秒 epoch の両方を受け付ける
-    // ----------------------------------------------
+    // 📌 マイクロ秒 epoch と秒 epoch の両方を受け付ける
     return n > 1e15 ? Math.floor(n / 1000) : n > 1e12 ? n : n * 1000;
   }
   const human = s.match(/(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/);
@@ -338,9 +294,7 @@ export interface Providers {
   }): Promise<Probe<CertificateInfo>>;
   inodeUsage(path: string): Probe<InodeUsage>;
   listeningPorts(protocol: "tcp" | "udp" | "both"): Promise<Probe<ListeningPort[]>>;
-  // ------------------------------------------------------------
-  // units 未指定なら全タイマー。指定 unit が存在しない場合は loadState=not-found で返す
-  // ------------------------------------------------------------
+  // 🕐 units 未指定なら全タイマー。指定 unit が存在しない場合は loadState=not-found で返す
   systemdTimers(units?: string[]): Promise<Probe<SystemdTimerInfo[]>>;
 }
 
@@ -409,9 +363,7 @@ export function makeProviders(
         const body = (await res.text()).slice(0, 64 * 1024);
         return { ok: true, value: { status: res.status, body } };
       } catch (e) {
-        // ----------------------------------------------------------
-        // 接続拒否・タイムアウトは「無応答」という観測結果として返す
-        // ----------------------------------------------------------
+        // 🌐 接続拒否・タイムアウトは「無応答」という観測結果として返す
         return { ok: true, value: { status: 0, body: (e as Error).message } };
       }
     },
@@ -463,9 +415,7 @@ export function makeProviders(
           const buf = readFileSync(opts.path);
           const pem = certificateFromPem(buf.toString("utf8"));
           if (pem.ok) return pem;
-          // -----------------------------
-          // PEM でなければ DER として試す
-          // -----------------------------
+          // 📌 PEM でなければ DER として試す
           const cert = new X509Certificate(buf);
           const notAfter = Date.parse(cert.validTo);
           if (!Number.isFinite(notAfter))
@@ -485,10 +435,8 @@ export function makeProviders(
       }
       const host = opts.host!;
       const port = opts.port ?? 443;
-      // ------------------------------------------------------------
-      // 期限切れ・自己署名でも期限そのものは観測したいので検証はしない
+      // 🔐 期限切れ・自己署名でも期限そのものは観測したいので検証はしない
       // (検証失敗を unknown にすると期限切れ検知ができない)
-      // ------------------------------------------------------------
       return new Promise<Probe<CertificateInfo>>((resolve) => {
         let settled = false;
         const done = (r: Probe<CertificateInfo>) => {
@@ -497,9 +445,7 @@ export function makeProviders(
           try {
             socket.destroy();
           } catch {
-            // ------------------
-            // 終了済み
-            // ------------------
+            // 🧹 終了済み
           }
           resolve(r);
         };
@@ -586,10 +532,8 @@ export function makeProviders(
       const show = async (names: string[], properties: string) => {
         const r = await runner(["systemctl", "show", ...names, `--property=${properties}`], commandTimeoutMs);
         const parsed = parseSystemctlShow(r.stdout);
-        // ------------------------------------------------------------
-        // 存在しない unit でも LoadState=not-found のブロックが返る環境があるため、
+        // 🔄 存在しない unit でも LoadState=not-found のブロックが返る環境があるため、
         // ブロックが取れていれば exit code によらず採用する
-        // ------------------------------------------------------------
         return parsed.size > 0 ? parsed : undefined;
       };
       const timerProps = await show(
@@ -615,9 +559,7 @@ export function makeProviders(
           lastTriggerRaw: p.LastTriggerUSec || undefined,
         };
       });
-      // ------------------------------------------------------------
-      // 起動先サービスの最終結果をまとめて取得する (失敗してもタイマー状態は返す)
-      // ------------------------------------------------------------
+      // ⚠️ 起動先サービスの最終結果をまとめて取得する (失敗してもタイマー状態は返す)
       const services = [...new Set(timers.map((t) => t.triggeredUnit).filter((u): u is string => !!u))];
       if (services.length > 0) {
         const svcProps = await show(

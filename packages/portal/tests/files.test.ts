@@ -27,9 +27,7 @@ describe("files safePath", () => {
     const r = resolveRoot(root);
     expect(safeExistingPath(r, "/a.txt")).toBe(join(r, "a.txt"));
     expect(safeExistingPath(r, "sub/../a.txt")).toBe(join(r, "a.txt"));
-    // ------------------------------------------------------------
-    // "/etc/passwd" は root 相対として解釈され root の外には出ない
-    // ------------------------------------------------------------
+    // 📌 "/etc/passwd" は root 相対として解釈され root の外には出ない
     expect(normalizeReqPath("/etc/passwd")).toEqual(["etc", "passwd"]);
   });
 
@@ -46,9 +44,7 @@ describe("files safePath", () => {
     expect(() => safeExistingPath(r, "/escape-dir/secret.txt")).toThrow();
     expect(() => readTextFile(r, "/escape.txt")).toThrow();
     expect(readTextFile(r, "/inside-link.txt").content).toBe("hello");
-    // --------------------------------------------
-    // symlink 自体の削除は許可され、リンク先は残る
-    // --------------------------------------------
+    // 📌 symlink 自体の削除は許可され、リンク先は残る
     expect(safeExistingPath(r, "/escape.txt", { allowSymlinkItself: true })).toBe(join(r, "escape.txt"));
   });
 
@@ -70,19 +66,13 @@ describe("files safePath", () => {
     expect(existsSync(join(root, "sub/c.txt"))).toBe(true);
     const listing = listDir(r, "/sub");
     expect(listing.entries.map((e) => e.name)).toContain("c.txt");
-    // ------------------
-    // フォルダ優先
-    // ------------------
+    // 📌 フォルダ優先
     expect(listing.entries[0]!.dir).toBe(true);
     deletePath(r, "/sub/c.txt");
     expect(existsSync(join(root, "sub/c.txt"))).toBe(false);
-    // ------------------
-    // root 削除禁止
-    // ------------------
+    // 📌 root 削除禁止
     expect(() => deletePath(r, "/")).toThrow();
-    // ------------------
-    // symlink 自体の削除
-    // ------------------
+    // 📌 symlink 自体の削除
     deletePath(r, "/escape.txt");
     expect(existsSync(join(outside, "secret.txt"))).toBe(true);
   });

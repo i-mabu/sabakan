@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// ログビューア: pm2 / journal / /var/log 直下ファイル (現行仕様を移植)。
-// ------------------------------------------------------------
+// 📁 ログビューア: pm2 / journal / /var/log 直下ファイル (現行仕様を移植)。
 import { closeSync, existsSync, openSync, readdirSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { LogSource, LogTailResponse } from "../shared/types";
@@ -31,9 +29,7 @@ export async function logSources(config: PortalConfig): Promise<{ sources: LogSo
     }
   }
   let names: string[] = [];
-  // ------------------
-  // 無ければ空
-  // ------------------
+  // 📌 無ければ空
   try { names = readdirSync(VAR_LOG).sort(); } catch { }
   for (const fn of names) {
     if (!fn.endsWith(".log") && fn !== "syslog") continue;
@@ -42,14 +38,10 @@ export async function logSources(config: PortalConfig): Promise<{ sources: LogSo
       if (statSync(full).isFile() && isVarLogFile(full)) {
         sources.push({ id: `file:${full}`, name: full, kind: "file" });
       }
-    // ----------------------
-    // 読めないものは出さない
-    // ----------------------
+    // 📌 読めないものは出さない
     } catch { }
   }
-  // ------------------------------------------------------------
-  // 自己監視 (guard) ログ: 設定済みの場合のみ。パスは設定値のみを使い入力からは受けない
-  // ------------------------------------------------------------
+  // ⚙️ 自己監視 (guard) ログ: 設定済みの場合のみ。パスは設定値のみを使い入力からは受けない
   const guardDir = config.guard.stateDir ?? config.guard.dryRunStateDir;
   if (guardDir) {
     if (existsSync(join(guardDir, "events.jsonl"))) {
@@ -62,9 +54,7 @@ export async function logSources(config: PortalConfig): Promise<{ sources: LogSo
   return { sources };
 }
 
-// ----------------------------------------------------------
-// guard ログの実ファイルパス (設定由来のみ)。対象外は null。
-// ----------------------------------------------------------
+// ⚙️ guard ログの実ファイルパス (設定由来のみ)。対象外は null。
 export function guardLogPath(config: PortalConfig, whichLog: string): string | null {
   const dir = config.guard.stateDir ?? config.guard.dryRunStateDir;
   if (!dir) return null;
@@ -73,9 +63,7 @@ export function guardLogPath(config: PortalConfig, whichLog: string): string | n
   return null;
 }
 
-// ------------------------------------------------------------
-// /var/log 直下の実ファイルか (symlink で外へ出るものは拒否)。
-// ------------------------------------------------------------
+// 📁 /var/log 直下の実ファイルか (symlink で外へ出るものは拒否)。
 function isVarLogFile(path: string): boolean {
   try {
     const real = realpathSync(path);
@@ -113,9 +101,7 @@ export async function logTail(
 ): Promise<LogTailResponse> {
   const parsed = Number(linesRaw ?? 200);
   const n = Math.max(1, Math.min(LOG_MAX_LINES, Number.isFinite(parsed) ? Math.floor(parsed) : 200));
-  // ----------------------------------
-  // q フィルタ時は多めに読んでから絞る
-  // ----------------------------------
+  // 📌 q フィルタ時は多めに読んでから絞る
   const fetchN = q ? LOG_MAX_LINES : n;
   const colon = sourceId.indexOf(":");
   const kind = colon >= 0 ? sourceId.slice(0, colon) : "";

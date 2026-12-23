@@ -1,10 +1,10 @@
-# 依存・ビルド成果物
+# 🏗️ 依存・ビルド成果物
 node_modules/
 dist/
 web-dist/
 assets.generated.ts
 
-# 実行時データ
+# 💡 実行時データ
 data/
 state/
 *.db
@@ -14,7 +14,7 @@ state/
 *.log
 *.log.*
 
-# ローカル設定・秘密情報 (実ホスト設定や Webhook URL をコミットしない)
+# 🔐 ローカル設定・秘密情報 (実ホスト設定や Webhook URL をコミットしない)
 portal.toml
 guard.toml
 *.local.toml

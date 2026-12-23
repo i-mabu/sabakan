@@ -1,6 +1,6 @@
 name: Release
 
-# タグ vX.Y.Z の push で両バイナリとチェックサムを Release に添付する。
+# 💡 タグ vX.Y.Z の push で両バイナリとチェックサムを Release に添付する。
 # 手順は docs/release.md を参照。
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
   release:
     timeout-minutes: 30
     runs-on: ubuntu-24.04
-    # Release 作成に必要な最小権限だけをこのジョブに付与する
+    # 🔐 Release 作成に必要な最小権限だけをこのジョブに付与する
     permissions:
       contents: write
     steps:

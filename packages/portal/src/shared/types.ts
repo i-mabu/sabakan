@@ -1,11 +1,7 @@
-// ------------------------------------------------------------
-// sabakan-portal 共有型定義（バックエンド / フロントエンド共通）
-// ------------------------------------------------------------
+// 🧩 sabakan-portal 共有型定義（バックエンド / フロントエンド共通）
 
-// ------------------------------------------------------------
-// 自分自身の systemd ユニット名。新名に加え、並行稼働・移行期間中の
+// 📌 自分自身の systemd ユニット名。新名に加え、並行稼働・移行期間中の
 // 旧ユニット名も「自分」として扱い、誤って停止できないようにする。
-// ------------------------------------------------------------
 export const SELF_UNIT_NAMES = [
   "sabakan-portal",
   "sabakan-portal-parallel",
@@ -17,9 +13,7 @@ export function isSelfUnitName(name: string): boolean {
   const base = name.replace(/\.service$/, "");
   return (SELF_UNIT_NAMES as readonly string[]).includes(base);
 }
-// ------------------------------------------------------------
-// API は /api/v2 配下。エラーは常に { error: string } + HTTP ステータス。
-// ------------------------------------------------------------
+// ⚠️ API は /api/v2 配下。エラーは常に { error: string } + HTTP ステータス。
 
 export interface ApiError { error: string }
 
@@ -29,24 +23,16 @@ export interface PeerConfig { name: string; host: string; port?: number }
 export interface Meta {
   version: string;
   hostname: string;
-  // ------------------------
-  // 設定上の台名 (host-a 等)
-  // ------------------------
+  // ⚙️ 設定上の台名 (host-a 等)
   hostName: string;
-  // ------------------
-  // epoch ms
-  // ------------------
+  // 📌 epoch ms
   serverTime: number;
   user: { login: string; name: string; source: "tailscale-serve" } | null;
   features: {
     deploy: boolean; webhook: boolean; tailscale: boolean;
-    // -----------------------------------------
-    // 危険機能の opt-in 状態 (既定は全て false)
-    // -----------------------------------------
+    // ⚠️ 危険機能の opt-in 状態 (既定は全て false)
     terminal: boolean; fileWrite: boolean; serviceActions: boolean; reboot: boolean;
-    // -------------------------------------
-    // 自己監視 (guard) 状態連携が設定済みか
-    // -------------------------------------
+    // ⚙️ 自己監視 (guard) 状態連携が設定済みか
     guard: boolean;
     deployRestore: boolean; configEdit: boolean; bulkActions: boolean;
     selfUpdate: boolean; push: boolean;
@@ -62,9 +48,7 @@ export interface SystemStatus {
   version: string;
   hostname: string;
   hostName: string;
-  // ------------------
-  // epoch ms
-  // ------------------
+  // 📌 epoch ms
   time: number;
   cpuPct: number | null;
   cpuCores: number;
@@ -80,9 +64,7 @@ export interface SystemStatus {
 export interface ServiceInfo {
   name: string;
   kind: "systemd" | "pm2";
-  // -----------------------------------------------------------
-  // active / inactive / failed / online / stopped / unknown ...
-  // -----------------------------------------------------------
+  // 📌 active / inactive / failed / online / stopped / unknown ...
   state: string;
   sub: string;
   restarts: number | null;
@@ -97,9 +79,7 @@ export interface UpdatesResponse {
   rebootRequired: boolean;
   rebootPkgs: string[];
   checkedAt: number;
-  // ------------------------
-  // apt が無い環境では false
-  // ------------------------
+  // 📌 apt が無い環境では false
   available: boolean;
 }
 
@@ -117,18 +97,14 @@ export interface Summary {
   uptimeSec: number | null;
   services: { total: number; failed: number } | null;
   activeAlerts: number | null;
-  // ----------------------------------
-  // 未設定/旧版ピアでは null/undefined
-  // ----------------------------------
+  // ⚙️ 未設定/旧版ピアでは null/undefined
   guard?: GuardSummary | null;
   error?: string;
 }
 export interface PeersResponse { peers: Summary[]; checkedAt: number }
 
 export interface HistoryPoint {
-  // ------------------
-  // epoch ms (分粒度)
-  // ------------------
+  // 📌 epoch ms (分粒度)
   ts: number;
   cpu: number | null;
   mem: number | null;
@@ -171,9 +147,7 @@ export interface TailscaleResponse {
 export interface AuditEntry {
   id: number;
   ts: number;
-  // ----------------------------
-  // Tailscale login or remote IP
-  // ----------------------------
+  // 📌 Tailscale login or remote IP
   actor: string;
   action: string;
   detail: string;
@@ -213,32 +187,20 @@ export interface DeployApplyResponse {
 }
 export interface DeployBackupsResponse { backups: { name: string; size: number; mtime: number }[] }
 
-// ------------------------------------------------------------
-// SSE (/api/v2/events): event 名 = "status" | "services" | "peers" | "alert" | "hello"
+// 🌐 SSE (/api/v2/events): event 名 = "status" | "services" | "peers" | "alert" | "hello"
 // data は JSON。hello は { version, hostName, serverTime }
-// ------------------------------------------------------------
 export type SseEventName = "hello" | "status" | "services" | "peers" | "alert";
 
-// ------------------------------------------------------------
-// 自己監視 (guard) 連携: 状態ファイル (state.json / events.jsonl) の読み取り専用表示
-// ------------------------------------------------------------
+// 📁 自己監視 (guard) 連携: 状態ファイル (state.json / events.jsonl) の読み取り専用表示
 export type GuardStateKind =
-  // ------------------
-  // 未設定 (UI 非表示)
-  // ------------------
+  // ⚙️ 未設定 (UI 非表示)
   | "disabled"
   | "ok" | "failing" | "unknown"
-  // ---------------------------------------------------------
-  // 設定済みだが状態ファイル不在 (dry-run 中・未実行の可能性)
-  // ---------------------------------------------------------
+  // ⚙️ 設定済みだが状態ファイル不在 (dry-run 中・未実行の可能性)
   | "missing"
-  // -------------------------
-  // 破損・読取不可 (劣化表示)
-  // -------------------------
+  // 🎨 破損・読取不可 (劣化表示)
   | "corrupt"
-  // ------------------
-  // 最終実行が古い
-  // ------------------
+  // 📌 最終実行が古い
   | "stale";
 export interface GuardCheckInfo {
   id: string;
@@ -252,13 +214,9 @@ export interface GuardCheckInfo {
   lastDetail: string | null;
 }
 export interface GuardEventInfo {
-  // ------------------
-  // epoch ms
-  // ------------------
+  // 📌 epoch ms
   at: number;
-  // ------------------------------------------------------------
-  // run / incident / recovered / unknown / action / action-skipped / notify / public-notice / error
-  // ------------------------------------------------------------
+  // 🏗️ run / incident / recovered / unknown / action / action-skipped / notify / public-notice / error
   kind: string;
   checkId: string | null;
   message: string;
@@ -267,13 +225,9 @@ export interface GuardEventInfo {
 export interface GuardStatus {
   configured: boolean;
   state: GuardStateKind;
-  // --------------------------------------------------
-  // 設定で宣言、または dry-run 出力先/イベントから判定
-  // --------------------------------------------------
+  // ⚙️ 設定で宣言、または dry-run 出力先/イベントから判定
   dryRun: boolean;
-  // ----------------------------------------------
-  // missing / corrupt / stale 等の劣化表示が必要か
-  // ----------------------------------------------
+  // 🎨 missing / corrupt / stale 等の劣化表示が必要か
   degraded: boolean;
   lastRunAt: number | null;
   checkedAt: number;
@@ -297,16 +251,12 @@ export interface GuardAllResponse {
   checkedAt: number;
 }
 
-// ------------------
-// 障害タイムライン
-// ------------------
+// 📌 障害タイムライン
 export type TimelineKind = "metric" | "guard" | "deploy" | "audit" | "alert";
 export interface TimelineItem {
   id: string;
   ts: number;
-  // --------------------
-  // しきい値超過区間など
-  // --------------------
+  // 📌 しきい値超過区間など
   endTs: number | null;
   kind: TimelineKind;
   level: "info" | "warn" | "crit" | "recovery";
@@ -319,26 +269,18 @@ export interface TimelineResponse {
   to: number;
   items: TimelineItem[];
   truncated: boolean;
-  // ---------------------------
-  // 部分失敗 (guard 読取不可等)
-  // ---------------------------
+  // ⚠️ 部分失敗 (guard 読取不可等)
   errors: string[];
 }
 
-// ------------------
-// 横断ログ検索
-// ------------------
+// 📝 横断ログ検索
 export interface LogHit { source: string; sourceName: string; kind: string; line: string }
 export interface LogSearchHostResult {
   name: string; me: boolean; ok: boolean;
   hits: LogHit[]; truncated: boolean; scannedSources: number;
-  // --------------------
-  // ソース単位の部分失敗
-  // --------------------
+  // ⚠️ ソース単位の部分失敗
   errors: string[];
-  // -------------------------------
-  // 台単位の失敗 (到達不可・旧版等)
-  // -------------------------------
+  // ⚠️ 台単位の失敗 (到達不可・旧版等)
   error?: string;
 }
 export interface LogSearchResponse {
@@ -347,9 +289,7 @@ export interface LogSearchResponse {
   checkedAt: number;
 }
 
-// ------------------
-// ディスク内訳
-// ------------------
+// 📌 ディスク内訳
 export interface MountInfo {
   mountPoint: string; fsType: string; device: string;
   total: number; used: number; free: number; pct: number | null;
@@ -358,30 +298,22 @@ export interface MountInfo {
 export interface DiskScanResult {
   path: string; scannedAt: number; durationMs: number;
   totalBytes: number; fileCount: number; dirCount: number;
-  // ---------------------------------
-  // タイムアウト/件数上限で打ち切った
-  // ---------------------------------
+  // 📌 タイムアウト/件数上限で打ち切った
   truncated: boolean;
   topDirs: { path: string; bytes: number }[];
   errors: string[];
 }
 export interface DiskResponse {
   mounts: MountInfo[];
-  // -------------------------
-  // 走査を許可するパス (設定)
-  // -------------------------
+  // ⚙️ 走査を許可するパス (設定)
   scanPaths: string[];
   cacheTtlSec: number;
-  // ------------------------------------------------------
-  // キャッシュ済み走査結果 (無ければ null、手動実行で取得)
-  // ------------------------------------------------------
+  // ⚡ キャッシュ済み走査結果 (無ければ null、手動実行で取得)
   scan: DiskScanResult | null;
   scanCached: boolean;
 }
 
-// ----------------------------------------------
-// 便利機能: デプロイ差分 / 復元 / ヘルスチェック
-// ----------------------------------------------
+// 💾 便利機能: デプロイ差分 / 復元 / ヘルスチェック
 export interface HealthCheckResult {
   configured: boolean;
   ok: boolean;
@@ -400,17 +332,11 @@ export interface DeployDiffResponse {
   added: DeployDiffEntry[];
   modified: DeployDiffEntry[];
   unchanged: DeployDiffEntry[];
-  // -----------------------------------------------
-  // 保護対象のため上書きしない (ZIP 内にあるもの)。
-  // -----------------------------------------------
+  // 📌 保護対象のため上書きしない (ZIP 内にあるもの)。
   protectedSkipped: DeployDiffEntry[];
-  // ------------------------------------------------------------
-  // 反映は上書きのみで削除は行わないため常に空。削除されず残るものは retained。
-  // ------------------------------------------------------------
+  // 📌 反映は上書きのみで削除は行わないため常に空。削除されず残るものは retained。
   deleted: DeployDiffEntry[];
-  // ------------------------------------------------------------
-  // 配置先にだけあり ZIP に無いファイル (削除されず残る。保護対象は protected=true)。
-  // ------------------------------------------------------------
+  // 📁 配置先にだけあり ZIP に無いファイル (削除されず残る。保護対象は protected=true)。
   retained: { path: string; size: number; protected: boolean }[];
   retainedTruncated: boolean;
 }
@@ -418,9 +344,7 @@ export interface DeployRestoreResponse {
   ok: true;
   target: string;
   restoredFrom: string;
-  // ---------------------------------------------------------
-  // 復元直前の状態の安全バックアップ (復元自体を取り消せる)。
-  // ---------------------------------------------------------
+  // 💾 復元直前の状態の安全バックアップ (復元自体を取り消せる)。
   safetyBackup: string | null;
   restored: string[];
   removed: string[];
@@ -431,18 +355,12 @@ export interface DeployRestoreResponse {
   note: string;
 }
 
-// ------------------
-// 便利機能: 設定 GUI
-// ------------------
+// ⚙️ 便利機能: 設定 GUI
 export interface SettingsView {
   configPath: string | null;
-  // ----------------------------------------
-  // features.configEdit かつ configPath あり
-  // ----------------------------------------
+  // ⚙️ features.configEdit かつ configPath あり
   editable: boolean;
-  // ----------------------
-  // 秘密そのものは返さない
-  // ----------------------
+  // 🔐 秘密そのものは返さない
   webhookConfigured: boolean;
   envOverrides: string[];
   services: string[];
@@ -460,21 +378,15 @@ export interface SettingsView {
 }
 export interface SettingsSaveResponse {
   ok: true;
-  // ---------------------------------------
-  // 書き換え前の portal.toml バックアップ名
-  // ---------------------------------------
+  // 💾 書き換え前の portal.toml バックアップ名
   backup: string | null;
-  // -----------------------------------------
-  // 即時反映された項目 / 再起動が必要な項目。
-  // -----------------------------------------
+  // 🚀 即時反映された項目 / 再起動が必要な項目。
   appliedLive: string[];
   restartRequired: string[];
   note: string;
 }
 
-// ----------------------
-// 便利機能: 全台一括操作
-// ----------------------
+// 📌 便利機能: 全台一括操作
 export type BulkOperation =
   | { type: "updates" }
   | { type: "service"; kind: "systemd" | "pm2"; name: string; action: "start" | "stop" | "restart" };
@@ -483,9 +395,7 @@ export interface BulkHostResult {
   me: boolean;
   ok: boolean;
   durationMs: number;
-  // -----------------------------------------------------------
-  // updates: 件数等 / service: note 等。台ごとの生結果 (要約)。
-  // -----------------------------------------------------------
+  // 📌 updates: 件数等 / service: note 等。台ごとの生結果 (要約)。
   summary: string;
   data?: unknown;
   error?: string;
@@ -498,9 +408,7 @@ export interface BulkResponse {
   checkedAt: number;
 }
 
-// --------------------------
-// 便利機能: 自己アップデート
-// --------------------------
+// 📌 便利機能: 自己アップデート
 export interface UpdateComponentInfo {
   name: string;
   version: string | null;
@@ -508,9 +416,7 @@ export interface UpdateComponentInfo {
   sha256: string;
   installPath: string;
   installed: boolean;
-  // -----------------------------------------
-  // ロールバック用旧バイナリ (.prev) があるか
-  // -----------------------------------------
+  // 📌 ロールバック用旧バイナリ (.prev) があるか
   hasPrev: boolean;
   hasRestartCmd: boolean;
   hasHealthCheck: boolean;
@@ -527,9 +433,7 @@ export interface SelfUpdateApplyResponse {
   prevKept: boolean;
   health: HealthCheckResult;
   rolledBack: boolean;
-  // ------------------------------------------------------------
-  // 自分自身の再起動を伴い、結果確認が後続処理に委ねられた場合 true。
-  // ------------------------------------------------------------
+  // 🧪 自分自身の再起動を伴い、結果確認が後続処理に委ねられた場合 true。
   deferred: boolean;
   note: string;
   error?: string;
@@ -541,17 +445,11 @@ export interface SelfUpdateDistributeResponse {
   failCount: number;
 }
 
-// ------------------------
-// 便利機能: PWA / Web Push
-// ------------------------
+// 📌 便利機能: PWA / Web Push
 export interface PushStatusResponse {
-  // ------------------
-  // features.push
-  // ------------------
+  // 📌 features.push
   enabled: boolean;
-  // ---------------------------------------
-  // VAPID 公開鍵 (base64url)。無効時は null
-  // ---------------------------------------
+  // 🌐 VAPID 公開鍵 (base64url)。無効時は null
   publicKey: string | null;
   subscriptions: number;
   subject: string;

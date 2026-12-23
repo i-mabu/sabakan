@@ -1,9 +1,7 @@
-// ------------------------------------------------------------
-// 横断ログ検索・SSE follow・ダウンロード。
+// 📝 横断ログ検索・SSE follow・ダウンロード。
 // 既存の単一ソース末尾取得 (logs.ts) はそのままに、pm2 / journal / guard /
 // /var/log を台横断で検索する。件数・走査行数・タイムアウトに上限を設け、
 // 部分失敗 (台・ソース単位) は結果に明示して全体は失敗させない。
-// ------------------------------------------------------------
 import { existsSync, openSync, readSync, closeSync, statSync } from "node:fs";
 import type {
   LogHit, LogSearchHostResult, LogSearchResponse, LogSource,
@@ -24,16 +22,12 @@ export interface SearchOptions {
   regex: boolean;
   limit: number;
   scanLines: number;
-  // ----------------------------
-  // pm2 / journal / file / guard
-  // ----------------------------
+  // 📌 pm2 / journal / file / guard
   kinds: Set<string> | null;
   source: string | null;
 }
 
-// ----------------------------------------------------
-// 検索条件の検証とマッチャ生成。正規表現エラーは 400。
-// ----------------------------------------------------
+// 🧪 検索条件の検証とマッチャ生成。正規表現エラーは 400。
 export function compileMatcher(query: string, regex: boolean): (line: string) => boolean {
   if (!query) throw new HttpError(400, "検索文字列 q が必要です");
   if (query.length > MAX_PATTERN_LEN) throw new HttpError(400, `検索文字列は ${MAX_PATTERN_LEN} 文字までです`);
@@ -44,9 +38,7 @@ export function compileMatcher(query: string, regex: boolean): (line: string) =>
   } catch (e) {
     throw new HttpError(400, `正規表現が不正です: ${e instanceof Error ? e.message : e}`);
   }
-  // ----------------------------------------------------
-  // 暴走対策: 走査行数・行長に上限を設けたうえで判定する
-  // ----------------------------------------------------
+  // 📌 暴走対策: 走査行数・行長に上限を設けたうえで判定する
   return (line) => re.test(line.slice(0, 4000));
 }
 
@@ -64,18 +56,14 @@ export function parseSearchParams(params: URLSearchParams): SearchOptions {
   };
 }
 
-// ------------------------------------------------------------
-// ソース id から実ファイルパスを解決する (journal は null)。入力パスは直接使わない。
-// ------------------------------------------------------------
+// 📁 ソース id から実ファイルパスを解決する (journal は null)。入力パスは直接使わない。
 export async function resolveLogFile(config: PortalConfig, sourceId: string): Promise<string | null> {
   const colon = sourceId.indexOf(":");
   const kind = colon >= 0 ? sourceId.slice(0, colon) : "";
   const rest = colon >= 0 ? sourceId.slice(colon + 1) : "";
   if (kind === "guard") return guardLogPath(config, rest);
   if (kind === "file") {
-    // ------------------------------------------------------------
-    // logTail 側と同じ検証を通すため、ここでは候補を返すだけにし検証は呼び出し側で行う
-    // ------------------------------------------------------------
+    // 🧪 logTail 側と同じ検証を通すため、ここでは候補を返すだけにし検証は呼び出し側で行う
     const { sources } = await logSources(config);
     return sources.some((s) => s.id === sourceId) ? rest : null;
   }
@@ -100,9 +88,7 @@ async function readSourceLines(
   return readLastLines(path, scanLines);
 }
 
-// ----------------------------------------------
-// 自台の全ソース (または絞り込み後) を検索する。
-// ----------------------------------------------
+// 📌 自台の全ソース (または絞り込み後) を検索する。
 export async function searchLocalLogs(
   config: PortalConfig, opts: SearchOptions, deadlineMs = 10_000,
 ): Promise<LogSearchHostResult> {
@@ -145,16 +131,12 @@ export async function searchLocalLogs(
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
-// ------------------------------------------------------------
-// 全台横断検索。ピアは /api/v2/logs/search を叩く (旧版・到達不可は部分失敗)。
-// ------------------------------------------------------------
+// ⚠️ 全台横断検索。ピアは /api/v2/logs/search を叩く (旧版・到達不可は部分失敗)。
 export async function searchAllLogs(
   config: PortalConfig, bindIp: string | null, opts: SearchOptions,
   hostFilter: Set<string> | null, fetchFn: FetchFn = fetch,
 ): Promise<LogSearchResponse> {
-  // -----------------------
-  // 先に検証して 400 を返す
-  // -----------------------
+  // 🧪 先に検証して 400 を返す
   compileMatcher(opts.query, opts.regex);
   const qs = new URLSearchParams({
     q: opts.query, regex: opts.regex ? "1" : "0",
@@ -211,16 +193,12 @@ export function searchResultToText(res: LogSearchResponse): string {
   return lines.join("\n") + "\n";
 }
 
-// ------------------
-// SSE follow
-// ------------------
+// 📌 SSE follow
 
 const FOLLOW_MAX_MS = 10 * 60_000;
 
-// ------------------------------------------------------------
-// ログ追随の SSE ストリーム。ファイル系は追記をポーリングし、
+// 📁 ログ追随の SSE ストリーム。ファイル系は追記をポーリングし、
 // journal は journalctl -f を中継する。event: hello / line / error。
-// ------------------------------------------------------------
 export async function followLogStream(
   config: PortalConfig, sourceId: string,
   filter: { query: string; regex: boolean } | null,
@@ -256,13 +234,9 @@ export async function followLogStream(
         closed = true;
         if (timer) clearInterval(timer);
         if (heartbeat) clearInterval(heartbeat);
-        // ------------------
-        // ignore
-        // ------------------
+        // 📌 ignore
         try { proc?.kill("SIGKILL"); } catch { }
-        // ------------------
-        // ignore
-        // ------------------
+        // 📌 ignore
         try { controller.close(); } catch { }
       };
       signal.addEventListener("abort", cleanup, { once: true });
@@ -299,16 +273,12 @@ export async function followLogStream(
               for (const line of parts) if (line) emitLine(line);
               if (closed) break;
             }
-          // ------------------
-          // 終了
-          // ------------------
+          // 🧹 終了
           } catch { }
           cleanup();
         })();
       } else {
-        // ------------------------------------------------------------
-        // ファイル追記ポーリング (ローテーション/切り捨てはサイズ縮小で検知)
-        // ------------------------------------------------------------
+        // 📁 ファイル追記ポーリング (ローテーション/切り捨てはサイズ縮小で検知)
         let offset = 0;
         try { offset = statSync(filePath!).size; } catch { offset = 0; }
         let pending = "";
@@ -340,9 +310,7 @@ export async function followLogStream(
       closed = true;
       if (timer) clearInterval(timer);
       if (heartbeat) clearInterval(heartbeat);
-      // ------------------
-      // ignore
-      // ------------------
+      // 📌 ignore
       try { proc?.kill("SIGKILL"); } catch { }
     },
   });
@@ -356,9 +324,7 @@ export async function followLogStream(
   });
 }
 
-// --------------------------------------------
-// 他台の follow ストリームをそのまま中継する。
-// --------------------------------------------
+// 📌 他台の follow ストリームをそのまま中継する。
 export async function proxyFollow(
   config: PortalConfig, bindIp: string | null, hostName: string,
   params: URLSearchParams, signal: AbortSignal, fetchFn: FetchFn = fetch,

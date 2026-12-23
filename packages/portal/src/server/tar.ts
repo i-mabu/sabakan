@@ -1,23 +1,17 @@
-// ------------------------------------------------------------
-// tar.gz の安全な読み取り (バックアップ復元用)。
+// 💾 tar.gz の安全な読み取り (バックアップ復元用)。
 // 書き込み側は deploy.ts の ustar 生成。ここでは復元に必要な型のみ受け付け、
 // ../・絶対パス・hardlink・デバイス等の危険エントリは明示エラーにする。
-// ------------------------------------------------------------
 import { gunzipSync } from "node:zlib";
 import { HttpError } from "./errors";
 
 export interface TarEntry {
-  // ----------------------------------------------
-  // 正規化済み相対パス ("/" 区切り、末尾 "/" なし)
-  // ----------------------------------------------
+  // 📁 正規化済み相対パス ("/" 区切り、末尾 "/" なし)
   path: string;
   type: "file" | "dir" | "symlink";
   size: number;
   mode: number;
   linkname: string;
-  // ------------------
-  // file のみ
-  // ------------------
+  // 📌 file のみ
   data: Buffer;
 }
 
@@ -27,9 +21,7 @@ export const TAR_MAX_ENTRIES = 10000;
 function parseOctal(buf: Buffer, offset: number, len: number): number {
   const raw = buf.subarray(offset, offset + len).toString("ascii").replace(/\0.*$/, "").trim();
   if (raw === "") return 0;
-  // ---------------------------------------
-  // GNU base-256 形式は未対応として拒否する
-  // ---------------------------------------
+  // 📌 GNU base-256 形式は未対応として拒否する
   if (buf[offset]! & 0x80) throw new HttpError(400, "未対応の tar 形式です (base-256)");
   const n = parseInt(raw, 8);
   if (!Number.isFinite(n) || n < 0) throw new HttpError(400, "tar ヘッダが壊れています");
@@ -67,13 +59,9 @@ export function parseTarGz(gz: Buffer): TarEntry[] {
   let pos = 0;
   while (pos + 512 <= tar.length) {
     const header = tar.subarray(pos, pos + 512);
-    // ------------------
-    // 終端ブロック
-    // ------------------
+    // 📌 終端ブロック
     if (header.every((b) => b === 0)) break;
-    // ------------------
-    // チェックサム検証
-    // ------------------
+    // 🧪 チェックサム検証
     const stored = parseOctal(header, 148, 8);
     let sum = 0;
     for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 0x20 : header[i]!;
@@ -89,16 +77,12 @@ export function parseTarGz(gz: Buffer): TarEntry[] {
     const data = tar.subarray(dataStart, dataStart + size);
     pos = dataStart + Math.ceil(size / 512) * 512;
 
-    // ------------------
-    // GNU longname
-    // ------------------
+    // 📌 GNU longname
     if (typeFlag === "L") {
       longName = data.toString("utf-8").replace(/\0.*$/, "");
       continue;
     }
-    // ------------------
-    // pax 拡張ヘッダ
-    // ------------------
+    // 📌 pax 拡張ヘッダ
     if (typeFlag === "x" || typeFlag === "g") {
       if (typeFlag === "x") {
         const m = data.toString("utf-8").match(/\d+ path=([^\n]*)\n/);

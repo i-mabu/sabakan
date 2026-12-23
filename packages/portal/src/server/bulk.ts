@@ -1,10 +1,8 @@
-// ------------------------------------------------------------
-// 全台一括操作: 自台はローカル実行、他台はピア API 経由で実行し結果を一覧化する。
+// 🌐 全台一括操作: 自台はローカル実行、他台はピア API 経由で実行し結果を一覧化する。
 // - 対象ホストは設定済み peers + 自台の範囲内でのみ受け付ける (任意 URL は不可)。
 // - ピア側でも通常の CSRF/Origin ガードと features ゲートが効く
 // (サーバー間リクエストには X-Portal-Request を付け、Origin は付けない)。
 // - 部分失敗は台ごとに error として返し、全体は失敗にしない。
-// ------------------------------------------------------------
 import type { BulkHostResult, BulkOperation, BulkResponse, UpdatesResponse } from "../shared/types";
 import type { PortalConfig } from "./config";
 import { HttpError } from "./errors";
@@ -12,9 +10,7 @@ import { isSelfPeer, peerUrl } from "./peers";
 
 export interface BulkDeps {
   fetchFn?: typeof fetch;
-  // --------------------------------------------------------
-  // 自台での実行 (http 層が updates / services へ配線する)。
-  // --------------------------------------------------------
+  // 🌐 自台での実行 (http 層が updates / services へ配線する)。
   local: (op: BulkOperation) => Promise<unknown>;
   bindIp?: () => string | null;
 }
@@ -60,9 +56,7 @@ export async function runBulk(
   const fetchFn = opts.fetchFn ?? fetch;
   const bindIp = opts.bindIp?.() ?? null;
 
-  // ----------------------------------------------------
-  // 対象解決: 自台名 or peers の名前のみ。重複は除去する
-  // ----------------------------------------------------
+  // 📌 対象解決: 自台名 or peers の名前のみ。重複は除去する
   const targets: { name: string; me: boolean; base: string | null }[] = [];
   for (const host of [...new Set(hosts)]) {
     if (host === config.name) {
@@ -125,9 +119,7 @@ export async function runBulk(
 
 async function readPeerJson(res: Response): Promise<unknown> {
   let data: unknown = null;
-  // -------------------------
-  // JSON でなければ下でエラー
-  // -------------------------
+  // ⚠️ JSON でなければ下でエラー
   try { data = await res.json(); } catch { }
   if (!res.ok) {
     const msg = (data as { error?: string } | null)?.error;

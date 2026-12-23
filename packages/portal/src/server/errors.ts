@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// HTTP ステータス付きエラー。http.ts が {error} 形式に変換する。
-// ------------------------------------------------------------
+// ⚠️ HTTP ステータス付きエラー。http.ts が {error} 形式に変換する。
 export class HttpError extends Error {
   status: number;
   constructor(status: number, message: string) {
