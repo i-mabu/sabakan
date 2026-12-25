@@ -6,6 +6,8 @@ sabakan 全体の変更履歴です。コンポーネント個別の詳細は
 
 ## Unreleased
 
+- Documentation: added English and Japanese READMEs (README.md / README.ja.md) and bilingual CONTRIBUTING / SECURITY docs.
+
 - 公開準備: 全履歴対象の個人情報チェック（`check-public.sh --history`）、
   Dependabot（週次・グループ化）、Issue/PR テンプレート、行動規範、
   第三者ライセンス表記、公開前チェックリスト

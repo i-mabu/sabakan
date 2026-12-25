@@ -1,63 +1,71 @@
 # sabakan
 
-自分のサーバー（VPS・自宅サーバー等）を、ブラウザからの監視・管理と
-サーバー自身による自己監視・一次対処で運用するためのツール群です。
-TypeScript + Bun 製で、どちらもランタイム依存のない単一バイナリとして配布できます。
+[English](README.md) | [日本語](README.ja.md)
 
-| コンポーネント | 役割 | 詳細 |
+A toolkit for running your own servers (VPS, home servers, etc.) with
+browser-based monitoring and management, plus self-monitoring and
+first-response actions by the server itself. Written in TypeScript +
+Bun; both components ship as single binaries with no runtime dependencies.
+
+| Component | Role | Details |
 |---|---|---|
-| **sabakan-portal** | 複数台の状態を1画面で見る統合管理ポータル（Web UI + API）。各ホストに1つ配置し、ピア設定で互いを参照します | [packages/portal](packages/portal/README.md) |
-| **sabakan-guard** | サーバー自身が異常を検知し、一次対処（再起動・ログ切り捨て等）と通知を行う自己監視エージェント。systemd timer で1分間隔に実行します（常駐しません） | [packages/guard](packages/guard/README.md) |
+| **sabakan-portal** | A unified management portal (Web UI + API) showing multiple hosts on one screen. One per host; hosts reference each other via peer settings | [packages/portal](packages/portal/README.md) |
+| **sabakan-guard** | A self-monitoring agent that detects anomalies and performs first-response actions (restart, log truncation, etc.) and notifications. Run every minute by a systemd timer (not resident) | [packages/guard](packages/guard/README.md) |
 
-> **⚠️ セキュリティ上の前提（必読）**
+> **⚠️ Security premise (read first)**
 >
-> sabakan-portal には**ログイン認証がありません**。信頼できるネットワーク
-> （推奨: Tailscale の tailnet 内）からのみ到達できる場所で使うためのツールです。
-> **公開ネットワーク（インターネット）に直接晒さないでください。**
-> 既定値は安全側（`127.0.0.1` バインド、危険な機能はすべて無効、guard の対処は
-> opt-in）にしてありますが、機能を有効化して root で実行すれば、到達できる人は
-> root 相当の操作ができます。詳細は [SECURITY.md](SECURITY.md) を参照してください。
+> sabakan-portal has **no login authentication**. It is meant to be used
+> only where it is reachable from a trusted network (recommended: inside
+> a Tailscale tailnet). **Never expose it directly to a public network
+> (the internet).** Defaults are safe-sided (`127.0.0.1` bind, dangerous
+> features all disabled, guard actions opt-in), but if you enable
+> features and run as root, anyone who can reach it can perform
+> root-equivalent operations. See [SECURITY.md](SECURITY.md) for details.
 
-## 役割分担
+## Division of roles
 
-- **見る・操作する**のは portal。メトリクス履歴、サービス状態、ログ、ファイル、
-  Web ターミナル、デプロイ、設定 GUI、全台一括操作などを提供します。
-- **見張って対処する**のは guard。プロセス停止・接続喪失・リソース逼迫・
-  ログ肥大・HTTP 無応答・証明書期限・inode・待ち受けポート・systemd タイマーを
-  宣言型チェックで検知し、通知と（opt-in 時のみ）一次対処を行います。
-- guard は状態を `state.json` / `events.jsonl` に書き、portal はそれを
-  **読み取り専用**で表示します（ホームの guard 表示・タイムライン連携）。
-  対処の実行主体は guard だけに寄せ、二重実装を避けています。
-  dry-run 運用中は専用の状態出力先（`dryRunStateDir`）経由で判定だけを表示できます。
+- **Portal is for seeing and operating**: metrics history, service
+  status, logs, files, web terminal, deploys, a settings GUI, bulk
+  operations across all hosts, and more.
+- **Guard is for watching and responding**: declarative checks detect
+  process stops, connection loss, resource pressure, log bloat, HTTP
+  non-response, certificate expiry, inode exhaustion, listening ports,
+  and systemd timers, then notify and (only when opted in) take
+  first-response actions.
+- Guard writes state to `state.json` / `events.jsonl`, and portal
+  displays it **read-only** (home guard display, timeline integration).
+  Actions are executed only by guard, avoiding double implementation.
+  During dry-run operation, verdicts alone can be shown via a dedicated
+  state output (`dryRunStateDir`).
 
-## アーキテクチャ
+## Architecture
 
 ```mermaid
 flowchart TB
-    browser["ブラウザ<br/>(信頼できるネットワーク内のみ)"]
-    webhook["Webhook 通知<br/>(Discord / Slack / 汎用)"]
+    browser["Browser<br/>(trusted network only)"]
+    webhook["Webhook notifications<br/>(Discord / Slack / generic)"]
     subgraph hostA["host-a"]
         portalA["sabakan-portal :8800"]
         stateA[("state.json / events.jsonl")]
-        guardA["sabakan-guard<br/>(systemd timer 1分)"]
-        guardA -->|書込| stateA
-        stateA -->|読取| portalA
+        guardA["sabakan-guard<br/>(systemd timer, 1 min)"]
+        guardA -->|write| stateA
+        stateA -->|read| portalA
     end
     subgraph hostB["host-b"]
         portalB["sabakan-portal :8800"]
         stateB[("state.json / events.jsonl")]
-        guardB["sabakan-guard<br/>(systemd timer 1分)"]
-        guardB -->|書込| stateB
-        stateB -->|読取| portalB
+        guardB["sabakan-guard<br/>(systemd timer, 1 min)"]
+        guardB -->|write| stateB
+        stateB -->|read| portalB
     end
     subgraph hostC["host-c"]
         portalC["sabakan-portal :8800"]
         stateC[("state.json / events.jsonl")]
-        guardC["sabakan-guard<br/>(systemd timer 1分)"]
-        guardC -->|書込| stateC
-        stateC -->|読取| portalC
+        guardC["sabakan-guard<br/>(systemd timer, 1 min)"]
+        guardC -->|write| stateC
+        stateC -->|read| portalC
     end
-    browser -->|"HTTP / SSE / WebSocket<br/>(任意で Tailscale Serve HTTPS)"| portalA
+    browser -->|"HTTP / SSE / WebSocket<br/>(optional Tailscale Serve HTTPS)"| portalA
     browser --> portalB
     browser --> portalC
     portalA <-->|"peer API"| portalB
@@ -66,43 +74,47 @@ flowchart TB
     guardA --> webhook
     guardB --> webhook
     guardC --> webhook
-    portalA -.->|"更新アーティファクト配布<br/>/updates/ (任意・1台のみで可)"| portalB
+    portalA -.->|"update artifact distribution<br/>/updates/ (optional, one host suffices)"| portalB
     portalA -.-> portalC
 ```
 
-- portal 同士はピア API で互いのサマリー・guard 状態・ログを横断表示します。
-  中央サーバーは不要で、どの台の portal からでも全台を見られます。
-- guard は各台で独立に動き、portal が落ちていても検知・対処・通知を続けます。
-- ブラウザからのアクセスは信頼できるネットワーク内を前提とし、HTTPS が必要な
-  機能（Web Push 等）では Tailscale Serve 経由の HTTPS を使います。
-- 自己アップデートの取得元は公開 URL（GitHub Releases 等）のほか、1台の portal が
-  `updateArtifactsDir` で配布する `/updates/<filename>` でも構いません
-  （プライベートネットワーク内で完結。取得側の SHA-256 検証付き）。
+- Portals show each other's summaries, guard state, and logs across
+  hosts via the peer API. No central server is needed; every host is
+  visible from any host's portal.
+- Guard runs independently on each host and keeps detecting, acting,
+  and notifying even if portal is down.
+- Browser access assumes a trusted network; features that need HTTPS
+  (such as Web Push) use HTTPS via Tailscale Serve.
+- The self-update source can be a public URL (such as GitHub Releases)
+  or `/updates/<filename>` served by one portal via
+  `updateArtifactsDir` (fully inside the private network, with SHA-256
+  verification on the receiving side).
 
-## クイックスタート
+## Quick start
 
-前提: Linux（x86_64）、ビルドには [Bun](https://bun.sh) が必要です（実行時は不要）。
-監視対象に応じて systemd / pm2 / iproute2 (`ss`) を使います。
+Prerequisites: Linux (x86_64); [Bun](https://bun.sh) is needed to build
+(not at runtime). Depending on what you monitor, systemd / pm2 /
+iproute2 (`ss`) are used.
 
 ```bash
-# 両パッケージをビルドする (dist/sabakan-portal, dist/sabakan-guard)
+# Build both packages (dist/sabakan-portal, dist/sabakan-guard)
 bun run build
 
 # --- portal ---
 sudo install -m 0755 packages/portal/dist/sabakan-portal /usr/local/bin/sabakan-portal
 sudo mkdir -p /etc/sabakan /var/lib/sabakan/portal
 sudo cp packages/portal/hosts/host-a.example.toml /etc/sabakan/portal.toml
-sudoedit /etc/sabakan/portal.toml        # 自分の環境に合わせて編集
+sudoedit /etc/sabakan/portal.toml        # edit for your environment
 sudo install -m 0600 packages/portal/deploy/env.example /etc/sabakan/portal.env
 sudo cp packages/portal/deploy/sabakan-portal.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now sabakan-portal
 
-# --- guard (まず dry-run で判定を確認する) ---
+# --- guard (first verify verdicts with dry-run) ---
 sudo install -m 0755 packages/guard/dist/sabakan-guard /usr/local/bin/sabakan-guard
 sudo mkdir -p /etc/sabakan /var/lib/sabakan/guard
 sudo cp packages/guard/examples/guard.example.toml /etc/sabakan/guard.toml
-sudoedit /etc/sabakan/guard.toml         # 自分の環境に合わせて編集
+sudoedit /etc/sabakan/guard.toml         # edit for your environment
 sudo install -m 0600 packages/guard/deploy/env.example /etc/sabakan/guard.env
 sudo /usr/local/bin/sabakan-guard run --config /etc/sabakan/guard.toml --dry-run
 sudo cp packages/guard/deploy/sabakan-guard.service packages/guard/deploy/sabakan-guard.timer /etc/systemd/system/
@@ -110,45 +122,48 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now sabakan-guard.timer
 ```
 
-guard は dry-run で数日判定を確認してから `dryRun = false` にし、さらに様子を
-見てから `actions.enabled = true` で対処を有効化してください。
-portal と guard を連携させる場合は、portal 設定に次を追加します。
+Run guard in dry-run for a few days to verify its verdicts, then set
+`dryRun = false`, and only after further observation enable actions
+with `actions.enabled = true`.
+To link portal and guard, add the following to the portal config:
 
 ```toml
 [guard]
 stateDir = "/var/lib/sabakan/guard"
-# dry-run 運用中は dryRunStateDir を guard 側と合わせて指定する
+# During dry-run operation, match dryRunStateDir with the guard side
 # dryRunStateDir = "/var/lib/sabakan/guard-dry-run"
 # dryRun = true
 ```
 
-設定の詳細は各パッケージの README と設定例が正です。
-旧名称（server-portal / server-guard）からの移行は
-[docs/migration-to-sabakan.md](docs/migration-to-sabakan.md) を参照してください。
+Each package's README and example configs are the authoritative source
+for configuration details. For migration from the old names
+(server-portal / server-guard), see
+[docs/migration-to-sabakan.md](docs/migration-to-sabakan.md).
 
-## 開発
+## Development
 
-モノレポですが、各パッケージは独立した `package.json` / `bun.lock` を持ちます。
-ルートから両パッケージの検証をまとめて実行できます。
+This is a monorepo, but each package has its own `package.json` /
+`bun.lock`. Both packages can be verified together from the root.
 
 ```bash
-bun run install:all   # 両パッケージの依存をインストール
-bun run typecheck     # 両パッケージの型チェック
-bun run test          # 両パッケージのテスト
-bun run build         # 両バイナリをビルド
-bun run check-public  # 個人インフラ情報・秘密情報の混入チェック
-bun run verify        # 上記すべて
+bun run install:all   # install dependencies for both packages
+bun run typecheck     # type-check both packages
+bun run test          # test both packages
+bun run build         # build both binaries
+bun run check-public  # check for personal infrastructure info / secrets
+bun run verify        # all of the above
 ```
 
-## リリース
+## Releases
 
-タグ `vX.Y.Z` を push すると GitHub Actions が両バイナリ
-（`sabakan-portal-linux-x64` / `sabakan-guard-linux-x64`）と
-`SHA256SUMS` をビルドして Release に添付します。手順の詳細は
-[docs/release.md](docs/release.md) を参照してください。
-portal の自己アップデート機能は、取得元 URL と SHA-256 を設定で宣言した場合のみ
-この成果物を使って更新できます（宣言が無ければ何も取得しません）。
+Pushing a `vX.Y.Z` tag makes GitHub Actions build both binaries
+(`sabakan-portal-linux-x64` / `sabakan-guard-linux-x64`) and
+`SHA256SUMS` and attach them to the Release. See
+[docs/release.md](docs/release.md) for the procedure.
+Portal's self-update feature can use these artifacts only when the
+source URL and SHA-256 are declared in the config (with no declaration,
+nothing is fetched).
 
-## ライセンス
+## License
 
 [MIT](LICENSE)

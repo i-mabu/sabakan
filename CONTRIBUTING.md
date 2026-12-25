@@ -1,43 +1,50 @@
-# コントリビューションガイド
+# Contributing Guide
 
-## 開発環境
+[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
 
-- [Bun](https://bun.sh) 1.4 系（ビルド・テストに必要。実行時は不要）
-- Linux（x86_64 想定。他プラットフォームでもテストは動きます）
+## Development environment
+
+- [Bun](https://bun.sh) 1.4 series (needed to build and test; not at runtime)
+- Linux (x86_64 assumed; tests also run on other platforms)
 
 ```bash
-bun run install:all   # 両パッケージの依存をインストール
+bun run install:all   # install dependencies for both packages
 bun run verify        # check-public + typecheck + test + build
 ```
 
-各パッケージ単体でも作業できます。
+You can also work on each package individually.
 
 ```bash
-cd packages/portal    # または packages/guard
+cd packages/portal    # or packages/guard
 bun install --frozen-lockfile
 bun run typecheck
 bun test
 bun run build
 ```
 
-## 変更のルール
+## Rules for changes
 
-- **安全な既定値を崩さない**: 危険な機能・対処は opt-in のままにし、既定で
-  有効化する変更は理由を明記してください。
-- **個人インフラ情報を含めない**: 実ホスト名・実 IP・tailnet 名・実 Webhook URL・
-  実プロセス名などをコード・テスト・ドキュメント・設定例に書かないでください。
-  例示は `host-a` / `example.com` 等の架空の値を使います。
-  `bun run check-public` が混入をチェックします（CI でも実行されます）。
-- **秘密情報をコミットしない**: Webhook URL・トークン・鍵は環境変数か
-  権限付きファイルでのみ渡す設計を維持してください。CI で gitleaks も実行します。
-- 設定形式・状態ファイル形式（guard の `state.json` / `events.jsonl`）を変える場合は、
-  後方互換を保つか、移行手順をドキュメントに追記してください。
-  portal は guard の状態を読み取り専用で表示するだけです（対処は guard の責務）。
-- 変更に対応するテストを追加し、該当パッケージの `CHANGELOG.md` に追記してください。
+- **Do not break the safe defaults**: keep dangerous features and
+  actions opt-in, and explain the reason for any change that enables
+  something by default.
+- **No personal infrastructure information**: never write real
+  hostnames, real IPs, tailnet names, real webhook URLs, or real
+  process names in code, tests, docs, or example configs. Use fictional
+  values such as `host-a` / `example.com`. `bun run check-public`
+  checks for leaks (also run in CI).
+- **Never commit secrets**: keep the design where webhook URLs, tokens,
+  and keys are passed only via environment variables or permissioned
+  files. CI also runs gitleaks.
+- When changing the config format or state file format (guard's
+  `state.json` / `events.jsonl`), keep backward compatibility or add
+  migration steps to the docs. Portal only displays guard state
+  read-only (actions are guard's responsibility).
+- Add tests for your change and append to the relevant package's
+  `CHANGELOG.md`.
 
-## コミットメッセージ
+## Commit messages
 
-英語の [Conventional Commits](https://www.conventionalcommits.org/) 形式で書いてください。
+Write them in English [Conventional Commits](https://www.conventionalcommits.org/) format.
 
 ```text
 feat(portal): add disk usage breakdown page
@@ -45,8 +52,8 @@ fix(guard): parse ss output without State column
 docs: document sabakan rename migration
 ```
 
-件名は72文字以内。本文には What / Why を英語で書いてください。
+Keep the subject within 72 characters. Write What / Why in English in the body.
 
-## リリース
+## Releases
 
-[docs/release.md](docs/release.md) を参照してください。
+See [docs/release.md](docs/release.md).
