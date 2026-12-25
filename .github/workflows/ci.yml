@@ -97,3 +97,29 @@ jobs:
         uses: gitleaks/gitleaks-action@v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # 📌 既知の脆弱性がある依存で失敗させる（portal / guard 両方）
+  audit:
+    name: dependency audit (${{ matrix.package }})
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [portal, guard]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      # 💡 ロックどおりに入れてから、実体に対して監査する
+      - name: Install dependencies
+        working-directory: packages/${{ matrix.package }}
+        run: bun install --frozen-lockfile
+      - name: Audit dependencies
+        working-directory: packages/${{ matrix.package }}
+        run: bun audit

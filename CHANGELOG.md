@@ -6,6 +6,8 @@ sabakan 全体の変更履歴です。コンポーネント個別の詳細は
 
 ## [Unreleased]
 
+- 依存関係の不安定化を防ぐ機構をそろえた（DependabotのActionsもminor/patchグループ化・major分離へ統一、CI依存監査 `bun audit` をportal/guard両方へ追加、更新・戻し手順の文書化）
+
 - イシューフォーム・PRテンプレートの表記を英日併記の統一形へそろえた（リポジトリ固有項目は保持）
 
 - CI の build ジョブに Bun バージョンマトリクスを追加した

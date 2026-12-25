@@ -74,3 +74,20 @@ docs: document sabakan rename migration
   コミットには GPG 署名を付けてください。
 - 秘密情報や個人情報をイシュー・Pull Request に書かないでください。
   伏せてから貼ってください。
+
+## 依存関係の更新
+
+- 直接依存は `package.json`、推移的依存は `bun.lock`（packages/portal・packages/guard） で固定します。
+  導入は `bun install --frozen-lockfile`（ロック一致インストール）を使い、
+  ロックを書き換えたまま進めないでください。
+- 更新は Dependabot の PR（週次、minor/patch はグループ化、major は
+  個別、GitHub Actions も対象）で提案されます。CI（ビルド・依存監査
+  `bun audit`）が緑のものだけ取り込んでください。major 更新は変更内容と
+  影響範囲を確認してから取り込んでください。
+- 手で上げる場合は `package.json` と `bun.lock`（packages/portal・packages/guard） を同じ変更で
+  更新し、`bun install --frozen-lockfile` と
+  `bun audit` を通してください。
+- 監査の除外は、修正版が無い場合だけ理由と確認日を添えて1件ずつ
+  入れてください。修正版が出たら除外を外して版を上げてください。
+- 戻す場合は、更新コミットを revert するだけで宣言とロックが一緒に
+  戻ります。ロックだけ・宣言だけを戻さないでください。

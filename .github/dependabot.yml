@@ -1,15 +1,6 @@
+# 📌 依存更新はPRで提案し、CIが通ったものだけ取り込む
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: "09:00"
-      timezone: Asia/Tokyo
-    groups:
-      actions:
-        patterns: ["*"]
   - package-ecosystem: bun
     directory: /packages/portal
     schedule:
@@ -17,9 +8,14 @@ updates:
       day: monday
       time: "09:00"
       timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
-      portal-deps:
-        update-types: [minor, patch]
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: bun
     directory: /packages/guard
     schedule:
@@ -27,6 +23,26 @@ updates:
       day: monday
       time: "09:00"
       timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
-      guard-deps:
-        update-types: [minor, patch]
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
