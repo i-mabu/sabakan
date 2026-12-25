@@ -12,3 +12,10 @@
 - [ ] Component CHANGELOG.md updated
 - [ ] Config / state-file format changes keep backward compatibility or
       document a migration path
+
+## Related issue / 関連イシュー
+
+Closes #
+
+- [ ] Progress, decisions, verification results, and remaining work are
+      recorded as memo comments on the issue

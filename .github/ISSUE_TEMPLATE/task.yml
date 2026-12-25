@@ -1,0 +1,37 @@
+name: Task / 作業
+description: A unit of work / 作業項目（1イシュー1話題。大きな作業は小さい話題へ分けてください）
+labels: [task]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per small topic. Split large work into small topics and
+        link the child issues from the parent issue.
+        イシューは小さい話題ごとに一つ作成してください。大きな作業は
+        小さい話題へ分けてイシューを切り、親イシューからリンクしてください。
+        As work progresses, add memo comments to this issue at each milestone:
+        progress, decisions and their reasons, verification results, and
+        remaining work. Before closing, comment the outcome (commits,
+        tests/CI, anything unverified).
+        作業の節目ごとに、進捗・判断と理由・検証結果・残件をメモとして
+        コメントにまとめて追加してください。閉じる前に結果（コミット、
+        テスト・CI、未確認事項）をコメントしてください。
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Purpose / 目的
+      description: Why this work, and what is in scope for this one topic / なぜ行うか、この話題の範囲
+    validations:
+      required: true
+  - type: textarea
+    id: work
+    attributes:
+      label: Work / 作業内容
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when / 完了条件
+    validations:
+      required: true
