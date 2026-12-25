@@ -1,5 +1,7 @@
 # Changelog
 
+## [Unreleased]
+
 ## 2.1.0
 
 - sabakan モノレポへ統合し sabakan-portal に改名。UI タイトル・ブランド・

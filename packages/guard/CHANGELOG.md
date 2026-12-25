@@ -1,5 +1,7 @@
 # Changelog
 
+## [Unreleased]
+
 ## 2.2.0
 
 - sabakan モノレポへ統合し sabakan-guard に改名。通知の既定ユーザー名・

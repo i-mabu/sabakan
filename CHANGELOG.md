@@ -4,7 +4,9 @@ sabakan 全体の変更履歴です。コンポーネント個別の詳細は
 [packages/portal/CHANGELOG.md](packages/portal/CHANGELOG.md) と
 [packages/guard/CHANGELOG.md](packages/guard/CHANGELOG.md) を参照してください。
 
-## Unreleased
+## [Unreleased]
+
+- バージョン管理を全リポジトリ共通の形へ統一した（SemVer、GPG署名タグ `vX.Y.Z`、CHANGELOGの `[Unreleased]` 運用、タグ起点のReleaseワークフローでのタグ・版表記一致検証）。
 
 - Documentation: added English and Japanese READMEs (README.md / README.ja.md) and bilingual CONTRIBUTING / SECURITY docs.
 
