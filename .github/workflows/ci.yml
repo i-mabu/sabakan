@@ -35,12 +35,15 @@ jobs:
         run: bash scripts/check-public.sh --history
 
   build:
+    name: build (${{ matrix.package }}, Bun ${{ matrix.bun }})
     timeout-minutes: 20
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         package: [portal, guard]
+        # 💡 engines.bun の下限・現行固定版・最新版で互換性を見る
+        bun: ["1.4.0", "1.4.4", "latest"]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,7 +53,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: ${{ matrix.bun }}
 
       - name: Install dependencies
         working-directory: packages/${{ matrix.package }}
@@ -68,7 +71,9 @@ jobs:
         working-directory: packages/${{ matrix.package }}
         run: bun run build
 
+      # 📦 成果物は現行固定版のものだけを上げ、名前の競合を避ける
       - name: Upload binary artifact
+        if: matrix.bun == '1.4.4'
         uses: actions/upload-artifact@v7
         with:
           name: sabakan-${{ matrix.package }}-linux-x64
