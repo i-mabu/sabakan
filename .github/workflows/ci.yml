@@ -2,14 +2,17 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # 💡 main への push はキャンセルせず、PR の古い実行だけ止める
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check-public:
@@ -19,6 +22,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       # 💡 公開リポジトリに個人インフラ情報（実ホスト名・tailnet 名・実 IP 等）が
@@ -40,6 +44,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -79,6 +85,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Run gitleaks

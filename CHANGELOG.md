@@ -8,6 +8,17 @@ sabakan 全体の変更履歴です。コンポーネント個別の詳細は
 
 - Documentation: added English and Japanese READMEs (README.md / README.ja.md) and bilingual CONTRIBUTING / SECURITY docs.
 
+- CI: main への push では実行をキャンセルしないようにし（PR のみ）、
+  checkout の資格情報を残さないようにした。
+- 公開前チェック（`scripts/check-public.sh`）の重大な黙殺を修正:
+  grep の引数が壊れていて実パターンが検索されておらず、常に OK に
+  なっていた。検出時は場所（ファイル名）と種別だけを表示し、検出値を
+  ログへ再掲しない。grep 自体の失敗も「一致なし」にせず失敗扱いにした。
+- Release: タグ形式を `vX.Y.Z` に限定し、履歴含む公開前チェックと、
+  portal / guard の版表記（package.json とコード内 VERSION）の一致検証を
+  追加した。
+- `.gitattributes` を追加し、Windows でも改行コードが揃うようにした。
+
 - 公開準備: 全履歴対象の個人情報チェック（`check-public.sh --history`）、
   Dependabot（週次・グループ化）、Issue/PR テンプレート、行動規範、
   第三者ライセンス表記、公開前チェックリスト

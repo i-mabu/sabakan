@@ -5,7 +5,7 @@ name: Release
 on:
   push:
     tags:
-      - "v*"
+      - "v*.*.*"
 
 permissions:
   contents: read
@@ -24,9 +24,35 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
 
       - name: Check for private infrastructure info
-        run: bash scripts/check-public.sh
+        run: |
+          bash scripts/check-public.sh
+          bash scripts/check-public.sh --history
+
+      # 💡 無検証で公開しない: 各パッケージの版表記（package.json と
+      # コード内 VERSION）が揃っていることを確認する
+      - name: Verify component versions match
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, sys
+          checks = [
+              ("packages/portal/package.json",
+               "packages/portal/src/server/config.ts"),
+              ("packages/guard/package.json",
+               "packages/guard/src/main.ts"),
+          ]
+          for pkg_path, src_path in checks:
+              version = json.loads(pathlib.Path(pkg_path).read_text())["version"]
+              src = pathlib.Path(src_path).read_text(encoding="utf-8")
+              m = re.search(r'VERSION\s*=\s*"([^"]+)"', src)
+              if not m or m.group(1) != version:
+                  sys.exit(f"{pkg_path} の版 {version} と {src_path} の VERSION が一致しません")
+              print(f"{pkg_path}: v{version} OK")
+          PY
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
