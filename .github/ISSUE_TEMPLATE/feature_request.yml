@@ -1,23 +1,28 @@
-name: Feature request
-description: Suggest an improvement
+name: Feature request / 機能要望
+description: Suggest an improvement / 改善を提案する（1イシュー1話題。小さい話題ごとに分けてください）
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per small topic. Split larger proposals into separate issues.
+        イシューは小さい話題ごとに一つ作成してください。大きな提案は分けてください。
   - type: dropdown
     id: component
     attributes:
-      label: Component
+      label: Component / 対象
       options: [portal, guard, both, docs/CI]
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: Problem
-      description: What are you trying to do, and what gets in the way?
+      label: Problem / 課題
+      description: What are you trying to do, and what gets in the way? / 何をしたいか、何が妨げになっているか
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed solution
-      description: Note any impact on safe defaults (dangerous features must stay opt-in).
+      label: Proposed solution / 提案
+      description: Note any impact on safe defaults (dangerous features must stay opt-in). / 安全な既定値への影響があれば書いてください（危険な機能は opt-in のままにしてください）

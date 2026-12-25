@@ -1,35 +1,49 @@
-name: Bug report
-description: Report a bug in sabakan-portal or sabakan-guard
+name: Bug report / バグ報告
+description: Report a bug in sabakan-portal or sabakan-guard / sabakan-portal または sabakan-guard のバグを報告する（1イシュー1話題。小さい話題ごとに分けてください）
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per small topic. Split larger problems into separate issues.
+        イシューは小さい話題ごとに一つ作成してください。大きな問題は分けてください。
+        Never paste secrets (tokens, passwords, personal information); mask them first.
+        秘密情報（トークン・パスワード・個人情報）は貼らず、伏せてください。
   - type: dropdown
     id: component
     attributes:
-      label: Component
+      label: Component / 対象
       options: [portal, guard, both, docs/CI]
     validations:
       required: true
-  - type: input
-    id: version
+  - type: textarea
+    id: symptom
     attributes:
-      label: Version
-      description: Release tag or commit, and component version if known
+      label: Symptom / 症状
+      description: What happened? / 何が起きたか
     validations:
       required: true
   - type: textarea
-    id: environment
-    attributes:
-      label: Environment
-      description: OS, bind method (127.0.0.1 / tailnet / Serve), enabled features, run user. Do not paste real hostnames, IPs, tailnet names, or webhook URLs.
-  - type: textarea
     id: repro
     attributes:
-      label: Steps to reproduce
+      label: Steps to reproduce / 再現手順
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected vs actual behavior
+      label: Expected behavior / 期待する動作
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / バージョン
+      description: Release tag or commit, and component version if known / リリースタグまたはコミット、分かればコンポーネントのバージョン
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 環境
+      description: OS, bind method (127.0.0.1 / tailnet / Serve), enabled features, run user. Do not paste real hostnames, IPs, tailnet names, or webhook URLs. / OS、bind方法（127.0.0.1 / tailnet / Serve）、有効な機能、実行ユーザー。実在のホスト名・IP・tailnet名・webhook URLは貼らないでください
