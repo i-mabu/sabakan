@@ -20,7 +20,7 @@ Bun; both components ship as single binaries with no runtime dependencies.
 > (the internet).** Defaults are safe-sided (`127.0.0.1` bind, dangerous
 > features all disabled, guard actions opt-in), but if you enable
 > features and run as root, anyone who can reach it can perform
-> root-equivalent operations. See [SECURITY.md](SECURITY.md) for details.
+> root-equivalent operations. See [SECURITY.en.md](SECURITY.en.md) for details.
 
 ## Division of roles
 

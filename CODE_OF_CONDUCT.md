@@ -1,48 +1,35 @@
-# Code of Conduct
+# 行動規範
 
-## Our pledge
+[日本語](CODE_OF_CONDUCT.md) | [English](CODE_OF_CONDUCT.en.md)
 
-We want participation in this project to be a harassment-free experience for
-everyone, regardless of age, body size, visible or invisible disability,
-ethnicity, sex characteristics, gender identity and expression, level of
-experience, education, socio-economic status, nationality, personal
-appearance, race, religion, or sexual identity and orientation.
+## 私たちの誓い
 
-## Our standards
+年齢、体格、目に見える・見えない障害、民族性、性的特徴、性同一性とその表現、経験レベル、教育、社会経済的地位、国籍、外見、人種、宗教、性的アイデンティティや指向にかかわらず、誰もがハラスメントのない形でこのプロジェクトへ参加できることを目指します。
 
-Examples of behavior that contributes to a positive environment:
+## 私たちの基準
 
-- Demonstrating empathy and kindness toward other people
-- Being respectful of differing opinions, viewpoints, and experiences
-- Giving and gracefully accepting constructive feedback
-- Accepting responsibility and apologizing to those affected by our mistakes
-- Focusing on what is best for the overall community
+前向きな環境づくりに貢献する行動の例:
 
-Examples of unacceptable behavior:
+- 他の人への共感と優しさを示すこと
+- 異なる意見、視点、経験を尊重すること
+- 建設的なフィードバックを丁寧に与え、受け入れること
+- 責任を引き受け、自分の間違いに影響を受けた人に謝罪すること
+- コミュニティ全体にとって最善のことに集中すること
 
-- The use of sexualized language or imagery, and sexual attention or advances
-- Trolling, insulting or derogatory comments, and personal or political attacks
-- Public or private harassment
-- Publishing others' private information, such as a physical or email address,
-  without their explicit permission
-- Other conduct which could reasonably be considered inappropriate in a
-  professional setting
+許容できない行動の例:
 
-Note: this project is a server administration tool. Never post real
-hostnames, IP addresses, tailnet names, webhook URLs, tokens, or other
-private infrastructure details in issues, pull requests, or discussions.
+- 性的な言葉やイメージの使用、性的な注目や誘いかけ
+- 荒らし、侮辱的・中傷的なコメント、個人的・政治的な攻撃
+- 公的・私的なハラスメント
+- 明示的な許可なく、住所やメールアドレスなど他人の私的情報を公開すること
+- 専門的な場で不適切と合理的に考えられるその他の行為
 
-## Enforcement
+注記: このプロジェクトはサーバー管理ツールです。実際のホスト名、IPアドレス、tailnet名、Webhook URL、トークン、その他の私的なインフラ詳細を、イシュー、プルリクエスト、ディスカッションへ投稿しないでください。
 
-Project maintainers are responsible for clarifying and enforcing these
-standards. They may remove, edit, or reject comments, commits, code, issues,
-and other contributions that do not align with this Code of Conduct, and may
-ban contributors for behavior they deem inappropriate, threatening, offensive,
-or harmful.
+## 運用
 
-Report unacceptable behavior privately to the maintainers. For security
-vulnerabilities, use GitHub Private Vulnerability Reporting instead
-(see [SECURITY.md](SECURITY.md)).
+プロジェクトのメンテナーは、これらの基準を明確化し、運用する責任を負います。行動規範に沿わないコメント、コミット、コード、イシュー、その他の貢献を削除・編集・却下したり、不適切・脅迫的・攻撃的・有害と判断した行動をした貢献者を禁止したりできます。
 
-This Code of Conduct is adapted from the
-[Contributor Covenant](https://www.contributor-covenant.org), version 2.1.
+許容できない行動は、メンテナーへ非公開で報告してください。セキュリティ脆弱性については、代わりにGitHubのPrivate Vulnerability Reportingを使ってください（[SECURITY.md](SECURITY.md) 参照）。
+
+この行動規範は [Contributor Covenant](https://www.contributor-covenant.org) バージョン2.1を基にしています。

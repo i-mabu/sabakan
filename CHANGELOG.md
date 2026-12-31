@@ -6,6 +6,8 @@ sabakan 全体の変更履歴です。コンポーネント個別の詳細は
 
 ## [Unreleased]
 
+- CONTRIBUTING・SECURITYを日本語正本化し（日本語 `*.md`／英語 `*.en.md`）、英語のみだったCODE_OF_CONDUCT・THIRD_PARTY_LICENSESも日本語正本化した（日本語版を新規作成、英語は `*.en.md`）。言語切替リンクと参照を更新した。
+
 - ドキュメント構成を最適化: 日本語READMEを正本（`README.md`）とし、英語版を `README.en.md` へ移した（言語切替リンクと参照を更新）。
 
 - 依存関係の不安定化を防ぐ機構をそろえた（DependabotのActionsもminor/patchグループ化・major分離へ統一、CI依存監査 `bun audit` をportal/guard両方へ追加、更新・戻し手順の文書化）
